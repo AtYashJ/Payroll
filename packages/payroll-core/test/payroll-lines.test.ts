@@ -1,49 +1,61 @@
 import { describe, expect, it } from "vitest";
+import fixtures from "./fixtures/golden-payroll.json";
+import { calculatePayroll } from "../src/index.js";
 
-/** Integer-paise ratio arithmetic with half-up rounding. */
-function roundHalfUp(numerator: bigint, denominator: bigint): bigint {
-  if (denominator <= 0n) throw new RangeError("denominator must be positive");
-  const quotient = numerator / denominator;
-  const remainder = numerator % denominator;
-  return quotient + (remainder * 2n >= denominator ? 1n : 0n);
+function fixtureInput(id: string) {
+  const fixture = fixtures.find((item) => item.id === id);
+  if (!fixture || fixture.input === null) throw new Error(`Missing fixture ${id}`);
+  return fixture.input;
 }
 
-describe("PayNest §7.2 salary formula", () => {
-  it("calculates base salary earned from employed days / calendar days", () => {
-    expect(roundHalfUp(2_000_000n * 30n, 30n)).toBe(2_000_000n);
-    expect(roundHalfUp(2_000_000n * 15n, 30n)).toBe(1_000_000n);
+describe("PayNest §7.2 payroll line calculations", () => {
+  it("uses calendar days for LOP without multiplying a rounded daily rate", () => {
+    const item = calculatePayroll(fixtureInput("T3"));
+    expect(item.lopPaise).toBe(133_333);
   });
 
-  it("calculates LOP against calendar days, not rounded daily rates", () => {
-    expect(roundHalfUp(2_000_000n * 2n, 30n)).toBe(133_333n);
-    expect(roundHalfUp(1_000_000n * 7n, 31n)).toBe(225_806n);
+  it("includes approved incentives in gross earnings", () => {
+    const item = calculatePayroll(fixtureInput("T5"));
+    expect(item.grossEarningsPaise).toBe(2_200_000);
   });
 
-  it("calculates gross as earned base plus approved incentives only", () => {
-    expect(2_000_000n + 200_000n).toBe(2_200_000n);
+  it("keeps pending and rejected incentives out of gross earnings", () => {
+    const item = calculatePayroll(fixtureInput("T6"));
+    expect(item.grossEarningsPaise).toBe(2_000_000);
   });
 
-  it("floors net at zero and flags the shortfall separately", () => {
-    const gross = 300_000n;
-    const deductions = 500_000n;
-    const net = gross > deductions ? gross - deductions : 0n;
-    const shortfall = deductions > gross ? deductions - gross : 0n;
-    expect(net).toBe(0n);
-    expect(shortfall).toBe(200_000n);
+  it("calculates late-mark deduction only above the rule threshold", () => {
+    const item = calculatePayroll(fixtureInput("T8"));
+    expect(item.ruleDeductionsPaise).toBe(15_000);
   });
-});
 
-describe("PayNest §7.3 worked example", () => {
-  it("matches ₹19,033.33 from the specified rounded payslip lines", () => {
-    const baseEarned = 2_000_000n;
-    const incentive = 200_000n;
-    const lop = roundHalfUp(2_000_000n * 4n, 30n);
-    const fixedDeduction = 20_000n;
-    const lateDeduction = 2n * 5_000n;
-    const gross = baseEarned + incentive;
-    const deductions = lop + fixedDeduction + lateDeduction;
-    expect(lop).toBe(266_667n);
-    expect(lateDeduction).toBe(10_000n);
-    expect(gross - deductions).toBe(1_903_333n);
+  it("matches every line of the §7.3 worked example", () => {
+    const item = calculatePayroll(fixtureInput("T10"));
+    const earnings = item.lines
+      .filter((line) => line.kind === "earning")
+      .map((line) => line.amountPaise)
+      .sort((a, b) => a - b);
+    const deductions = item.lines
+      .filter((line) => line.kind === "deduction")
+      .map((line) => line.amountPaise)
+      .sort((a, b) => a - b);
+
+    expect(earnings).toEqual([200_000, 2_000_000]);
+    expect(deductions).toEqual([10_000, 20_000, 266_667]);
+    expect(item.grossEarningsPaise).toBe(2_200_000);
+    expect(item.totalDeductionsPaise).toBe(296_667);
+    expect(item.netPayPaise).toBe(1_903_333);
+  });
+
+  it("keeps excess deductions as a flagged shortfall, not negative net pay", () => {
+    const item = calculatePayroll(fixtureInput("T18"));
+    expect(item.netPayPaise).toBe(0);
+    expect(item.shortfallPaise).toBe(200_000);
+  });
+
+  it("uses 31 calendar days in the December fixture", () => {
+    const item = calculatePayroll(fixtureInput("T22"));
+    expect(item.lopPaise).toBe(225_806);
+    expect(item.netPayPaise).toBe(774_194);
   });
 });
