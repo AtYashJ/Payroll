@@ -1662,7 +1662,12 @@
           "calculation": {
             "type": "FIXED",
             "amountPaise": 50000
-          }
+          },
+          "scope": {
+            "type": "all_employees"
+          },
+          "effectiveFrom": "2026-11",
+          "effectiveTo": "2026-11"
         }
       ]
     },
@@ -2227,7 +2232,12 @@
           "calculation": {
             "type": "PER_UNIT_ABOVE",
             "amountPaise": 5000
-          }
+          },
+          "scope": {
+            "type": "all_employees"
+          },
+          "effectiveFrom": "2026-11",
+          "effectiveTo": "2026-11"
         }
       ]
     },
@@ -2820,7 +2830,12 @@
           "calculation": {
             "type": "PER_UNIT_ABOVE",
             "amountPaise": 5000
-          }
+          },
+          "scope": {
+            "type": "all_employees"
+          },
+          "effectiveFrom": "2026-11",
+          "effectiveTo": "2026-11"
         }
       ]
     },
