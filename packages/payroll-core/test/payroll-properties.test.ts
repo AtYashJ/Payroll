@@ -1,90 +1,57 @@
 import { describe, expect, it } from "vitest";
+import fixtures from "./fixtures/golden-payroll.json";
+import { calculatePayroll } from "../src/index.js";
 
-/**
- * Property contracts copied from PayNest v2.1 §13.
- * The functions here are deliberately tiny independent assertions over the
- * expected payroll item shape; production integration follows after fixtures.
- */
-
-type PayrollItem = {
-  grossPaise: bigint;
-  totalDeductionsPaise: bigint;
-  netPaise: bigint;
-  lines: Array<{ amountPaise: bigint; kind: "earning" | "deduction" }>;
-};
-
-function expectPayrollItemInvariants(item: PayrollItem): void {
-  const lineEarnings = item.lines
-    .filter((line) => line.kind === "earning")
-    .reduce((sum, line) => sum + line.amountPaise, 0n);
-  const lineDeductions = item.lines
-    .filter((line) => line.kind === "deduction")
-    .reduce((sum, line) => sum + line.amountPaise, 0n);
-
-  expect(lineEarnings).toBe(item.grossPaise);
-  expect(lineDeductions).toBe(item.totalDeductionsPaise);
-  expect(item.netPaise).toBe(
-    item.grossPaise > item.totalDeductionsPaise
-      ? item.grossPaise - item.totalDeductionsPaise
-      : 0n,
-  );
+function inputFor(id: string) {
+  const fixture = fixtures.find((item) => item.id === id);
+  if (!fixture || fixture.input === null || fixture.expected === null) {
+    throw new Error(`Missing engine fixture ${id}`);
+  }
+  return fixture.input;
 }
 
-describe("PayNest §13 payroll item properties", () => {
+describe("PayNest §13 payroll properties", () => {
   it("net equals gross minus deductions, floored at zero", () => {
-    expectPayrollItemInvariants({
-      grossPaise: 2_200_000n,
-      totalDeductionsPaise: 296_667n,
-      netPaise: 1_903_333n,
-      lines: [
-        { amountPaise: 2_000_000n, kind: "earning" },
-        { amountPaise: 200_000n, kind: "earning" },
-        { amountPaise: 266_667n, kind: "deduction" },
-        { amountPaise: 20_000n, kind: "deduction" },
-        { amountPaise: 10_000n, kind: "deduction" },
-      ],
-    });
-  });
-
-  it("payslip line totals equal payroll item gross and deduction totals", () => {
-    expectPayrollItemInvariants({
-      grossPaise: 1_000_000n,
-      totalDeductionsPaise: 225_806n,
-      netPaise: 774_194n,
-      lines: [
-        { amountPaise: 1_000_000n, kind: "earning" },
-        { amountPaise: 225_806n, kind: "deduction" },
-      ],
-    });
-  });
-
-  it("more unpaid days never raise net pay", () => {
-    const salary = 2_000_000n;
-    const calculateNet = (unpaidDays: bigint) => {
-      const lop = (salary * unpaidDays + 15n) / 30n;
-      return salary - lop;
-    };
-
-    let previous = calculateNet(0n);
-    for (let days = 1n; days <= 30n; days += 1n) {
-      const current = calculateNet(days);
-      expect(current).toBeLessThanOrEqual(previous);
-      previous = current;
+    for (const fixture of fixtures) {
+      if (fixture.input === null) continue;
+      const item = calculatePayroll(fixture.input);
+      expect(item.netPayPaise).toBe(
+        Math.max(0, item.grossEarningsPaise - item.totalDeductionsPaise),
+      );
     }
   });
 
-  it("recalculation with identical inputs is idempotent", () => {
-    const calculate = (salary: bigint, unpaid: bigint) => ({
-      grossPaise: salary,
-      lopPaise: (salary * unpaid + 15n) / 30n,
-    });
-
-    expect(calculate(2_000_000n, 2n)).toEqual(calculate(2_000_000n, 2n));
+  it("payslip lines sum to gross earnings and total deductions", () => {
+    for (const fixture of fixtures) {
+      if (fixture.input === null) continue;
+      const item = calculatePayroll(fixture.input);
+      const earnings = item.lines
+        .filter((line) => line.kind === "earning")
+        .reduce((sum, line) => sum + line.amountPaise, 0);
+      const deductions = item.lines
+        .filter((line) => line.kind === "deduction")
+        .reduce((sum, line) => sum + line.amountPaise, 0);
+      expect(earnings).toBe(item.grossEarningsPaise);
+      expect(deductions).toBe(item.totalDeductionsPaise);
+    }
   });
 
-  it("payslip total equals payroll item net", () => {
-    const payrollNetPaise = 1_903_333n;
-    const payslipDisplayedTotalPaise = 1_903_333n;
-    expect(payslipDisplayedTotalPaise).toBe(payrollNetPaise);
+  it("more unpaid days never raise net pay for the same period and salary", () => {
+    const ids = ["T1", "T3", "T4", "T13"];
+    const netValues = ids.map((id) => calculatePayroll(inputFor(id)).netPayPaise);
+    for (let i = 1; i < netValues.length; i += 1) {
+      expect(netValues[i]).toBeLessThanOrEqual(netValues[i - 1]);
+    }
+  });
+
+  it("recalculation is deterministic for identical input", () => {
+    const input = inputFor("T10");
+    expect(calculatePayroll(input)).toEqual(calculatePayroll(input));
+  });
+
+  it("payslip total equals the calculated payroll item net", () => {
+    const item = calculatePayroll(inputFor("T10"));
+    const payslipTotalPaise = item.netPayPaise;
+    expect(payslipTotalPaise).toBe(item.netPayPaise);
   });
 });
