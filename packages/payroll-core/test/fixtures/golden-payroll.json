@@ -1,24 +1,5679 @@
 [
-  { "id": "T1", "scenario": "Full attendance on all working days", "expectedNetPaise": 2000000 },
-  { "id": "T2", "scenario": "2 days approved paid leave", "expectedNetPaise": 2000000 },
-  { "id": "T3", "scenario": "2 days approved unpaid leave", "expectedNetPaise": 1866667 },
-  { "id": "T4", "scenario": "2 paid and 3 unpaid leave days", "expectedNetPaise": 1800000 },
-  { "id": "T5", "scenario": "Approved incentive ₹2,000", "expectedNetPaise": 2200000 },
-  { "id": "T6", "scenario": "Incentive pending, rejected, or rule condition not met", "expectedNetPaise": 2000000 },
-  { "id": "T7", "scenario": "Fixed deduction ₹200", "expectedNetPaise": 1980000 },
-  { "id": "T8", "scenario": "5 late marks, rule ₹50 per mark beyond 2", "expectedNetPaise": 1985000 },
-  { "id": "T9", "scenario": "2 unpaid days, ₹2,000 incentive, ₹200 fixed deduction", "expectedNetPaise": 2046667 },
-  { "id": "T10", "scenario": "Full worked example (§7.3)", "expectedNetPaise": 1903333 },
-  { "id": "T11", "scenario": "1 day absent without leave", "expectedNetPaise": 1933333, "exception": true },
-  { "id": "T12", "scenario": "3 half-day attendances, no leave", "expectedNetPaise": 1900000 },
-  { "id": "T13", "scenario": "No attendance or leave all month (25 working days unpaid)", "expectedNetPaise": 333333, "exception": true },
-  { "id": "T14", "scenario": "Joined 16 November, full attendance after", "expectedNetPaise": 1000000 },
-  { "id": "T15", "scenario": "Joined 16 November, 1 unpaid day", "expectedNetPaise": 933333 },
-  { "id": "T16", "scenario": "Store holiday on 12 November, employee absent that day", "expectedNetPaise": 2000000 },
-  { "id": "T17", "scenario": "Unpaid leave request Fri 6 to Mon 9 November (Sunday excluded; 3 working days)", "expectedNetPaise": 1800000 },
-  { "id": "T18", "scenario": "Salary ₹3,000, fixed deduction ₹5,000", "expectedNetPaise": 0, "expectedShortfallPaise": 200000 },
-  { "id": "T19", "scenario": "Duplicate incentive with same idempotency key", "expectedNetPaise": 2200000, "invariant": "one entry stored" },
-  { "id": "T20", "scenario": "3-day paid leave request with 1 paid day left; manager approves", "expectedNetPaise": 1866667, "invariant": "1 paid and 2 unpaid days" },
-  { "id": "T21", "scenario": "Edit or recalculate after finalization", "invariant": "rejected (409); correction posts as an adjustment next month" },
-  { "id": "T22", "scenario": "December 2026 (31 days), salary ₹10,000, 7 unpaid days", "expectedNetPaise": 774194, "expectedLopPaise": 225806 }
+  {
+    "id": "T1",
+    "scenario": "Full attendance on all working days",
+    "input": {
+      "period": {
+        "year": 2026,
+        "month": 11
+      },
+      "monthlySalaryPaise": 2000000,
+      "joiningDate": "2026-01-01",
+      "exitDate": null,
+      "weeklyOffWeekday": 0,
+      "days": [
+        {
+          "date": "2026-11-01",
+          "weeklyOff": true,
+          "holiday": false
+        },
+        {
+          "date": "2026-11-02",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-03",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-04",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-05",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-06",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-07",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-08",
+          "weeklyOff": true,
+          "holiday": false
+        },
+        {
+          "date": "2026-11-09",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-10",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-11",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-12",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-13",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-14",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-15",
+          "weeklyOff": true,
+          "holiday": false
+        },
+        {
+          "date": "2026-11-16",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-17",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-18",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-19",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-20",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-21",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-22",
+          "weeklyOff": true,
+          "holiday": false
+        },
+        {
+          "date": "2026-11-23",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-24",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-25",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-26",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-27",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-28",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-29",
+          "weeklyOff": true,
+          "holiday": false
+        },
+        {
+          "date": "2026-11-30",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        }
+      ]
+    },
+    "expected": {
+      "netPayPaise": 2000000,
+      "unpaidDays": 0
+    }
+  },
+  {
+    "id": "T2",
+    "scenario": "2 days approved paid leave",
+    "input": {
+      "period": {
+        "year": 2026,
+        "month": 11
+      },
+      "monthlySalaryPaise": 2000000,
+      "joiningDate": "2026-01-01",
+      "exitDate": null,
+      "weeklyOffWeekday": 0,
+      "days": [
+        {
+          "date": "2026-11-01",
+          "weeklyOff": true,
+          "holiday": false
+        },
+        {
+          "date": "2026-11-02",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-03",
+          "weeklyOff": false,
+          "holiday": false,
+          "approvedLeave": {
+            "status": "approved",
+            "payType": "paid",
+            "fraction": 1
+          }
+        },
+        {
+          "date": "2026-11-04",
+          "weeklyOff": false,
+          "holiday": false,
+          "approvedLeave": {
+            "status": "approved",
+            "payType": "paid",
+            "fraction": 1
+          }
+        },
+        {
+          "date": "2026-11-05",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-06",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-07",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-08",
+          "weeklyOff": true,
+          "holiday": false
+        },
+        {
+          "date": "2026-11-09",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-10",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-11",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-12",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-13",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-14",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-15",
+          "weeklyOff": true,
+          "holiday": false
+        },
+        {
+          "date": "2026-11-16",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-17",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-18",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-19",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-20",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-21",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-22",
+          "weeklyOff": true,
+          "holiday": false
+        },
+        {
+          "date": "2026-11-23",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-24",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-25",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-26",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-27",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-28",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-29",
+          "weeklyOff": true,
+          "holiday": false
+        },
+        {
+          "date": "2026-11-30",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        }
+      ]
+    },
+    "expected": {
+      "netPayPaise": 2000000,
+      "unpaidDays": 0
+    }
+  },
+  {
+    "id": "T3",
+    "scenario": "2 days approved unpaid leave",
+    "input": {
+      "period": {
+        "year": 2026,
+        "month": 11
+      },
+      "monthlySalaryPaise": 2000000,
+      "joiningDate": "2026-01-01",
+      "exitDate": null,
+      "weeklyOffWeekday": 0,
+      "days": [
+        {
+          "date": "2026-11-01",
+          "weeklyOff": true,
+          "holiday": false
+        },
+        {
+          "date": "2026-11-02",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-03",
+          "weeklyOff": false,
+          "holiday": false,
+          "approvedLeave": {
+            "status": "approved",
+            "payType": "unpaid",
+            "fraction": 1
+          }
+        },
+        {
+          "date": "2026-11-04",
+          "weeklyOff": false,
+          "holiday": false,
+          "approvedLeave": {
+            "status": "approved",
+            "payType": "unpaid",
+            "fraction": 1
+          }
+        },
+        {
+          "date": "2026-11-05",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-06",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-07",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-08",
+          "weeklyOff": true,
+          "holiday": false
+        },
+        {
+          "date": "2026-11-09",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-10",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-11",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-12",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-13",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-14",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-15",
+          "weeklyOff": true,
+          "holiday": false
+        },
+        {
+          "date": "2026-11-16",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-17",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-18",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-19",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-20",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-21",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-22",
+          "weeklyOff": true,
+          "holiday": false
+        },
+        {
+          "date": "2026-11-23",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-24",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-25",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-26",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-27",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-28",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-29",
+          "weeklyOff": true,
+          "holiday": false
+        },
+        {
+          "date": "2026-11-30",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        }
+      ]
+    },
+    "expected": {
+      "netPayPaise": 1866667,
+      "unpaidDays": 2
+    }
+  },
+  {
+    "id": "T4",
+    "scenario": "2 paid and 3 unpaid leave days",
+    "input": {
+      "period": {
+        "year": 2026,
+        "month": 11
+      },
+      "monthlySalaryPaise": 2000000,
+      "joiningDate": "2026-01-01",
+      "exitDate": null,
+      "weeklyOffWeekday": 0,
+      "days": [
+        {
+          "date": "2026-11-01",
+          "weeklyOff": true,
+          "holiday": false
+        },
+        {
+          "date": "2026-11-02",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-03",
+          "weeklyOff": false,
+          "holiday": false,
+          "approvedLeave": {
+            "status": "approved",
+            "payType": "paid",
+            "fraction": 1
+          }
+        },
+        {
+          "date": "2026-11-04",
+          "weeklyOff": false,
+          "holiday": false,
+          "approvedLeave": {
+            "status": "approved",
+            "payType": "paid",
+            "fraction": 1
+          }
+        },
+        {
+          "date": "2026-11-05",
+          "weeklyOff": false,
+          "holiday": false,
+          "approvedLeave": {
+            "status": "approved",
+            "payType": "unpaid",
+            "fraction": 1
+          }
+        },
+        {
+          "date": "2026-11-06",
+          "weeklyOff": false,
+          "holiday": false,
+          "approvedLeave": {
+            "status": "approved",
+            "payType": "unpaid",
+            "fraction": 1
+          }
+        },
+        {
+          "date": "2026-11-07",
+          "weeklyOff": false,
+          "holiday": false,
+          "approvedLeave": {
+            "status": "approved",
+            "payType": "unpaid",
+            "fraction": 1
+          }
+        },
+        {
+          "date": "2026-11-08",
+          "weeklyOff": true,
+          "holiday": false
+        },
+        {
+          "date": "2026-11-09",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-10",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-11",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-12",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-13",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-14",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-15",
+          "weeklyOff": true,
+          "holiday": false
+        },
+        {
+          "date": "2026-11-16",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-17",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-18",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-19",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-20",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-21",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-22",
+          "weeklyOff": true,
+          "holiday": false
+        },
+        {
+          "date": "2026-11-23",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-24",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-25",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-26",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-27",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-28",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-29",
+          "weeklyOff": true,
+          "holiday": false
+        },
+        {
+          "date": "2026-11-30",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        }
+      ]
+    },
+    "expected": {
+      "netPayPaise": 1800000,
+      "unpaidDays": 3
+    }
+  },
+  {
+    "id": "T5",
+    "scenario": "Approved incentive ₹2,000",
+    "input": {
+      "period": {
+        "year": 2026,
+        "month": 11
+      },
+      "monthlySalaryPaise": 2000000,
+      "joiningDate": "2026-01-01",
+      "exitDate": null,
+      "weeklyOffWeekday": 0,
+      "days": [
+        {
+          "date": "2026-11-01",
+          "weeklyOff": true,
+          "holiday": false
+        },
+        {
+          "date": "2026-11-02",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-03",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-04",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-05",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-06",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-07",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-08",
+          "weeklyOff": true,
+          "holiday": false
+        },
+        {
+          "date": "2026-11-09",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-10",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-11",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-12",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-13",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-14",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-15",
+          "weeklyOff": true,
+          "holiday": false
+        },
+        {
+          "date": "2026-11-16",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-17",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-18",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-19",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-20",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-21",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-22",
+          "weeklyOff": true,
+          "holiday": false
+        },
+        {
+          "date": "2026-11-23",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-24",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-25",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-26",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-27",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-28",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-29",
+          "weeklyOff": true,
+          "holiday": false
+        },
+        {
+          "date": "2026-11-30",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        }
+      ],
+      "manualEntries": [
+        {
+          "id": "T5-incentive",
+          "kind": "incentive",
+          "amountPaise": 200000,
+          "status": "approved",
+          "reason": "T5-incentive fixture entry",
+          "idempotencyKey": "T5-incentive"
+        }
+      ]
+    },
+    "expected": {
+      "netPayPaise": 2200000,
+      "unpaidDays": 0
+    }
+  },
+  {
+    "id": "T6",
+    "scenario": "Incentive pending, rejected, or rule condition not met",
+    "input": {
+      "period": {
+        "year": 2026,
+        "month": 11
+      },
+      "monthlySalaryPaise": 2000000,
+      "joiningDate": "2026-01-01",
+      "exitDate": null,
+      "weeklyOffWeekday": 0,
+      "days": [
+        {
+          "date": "2026-11-01",
+          "weeklyOff": true,
+          "holiday": false
+        },
+        {
+          "date": "2026-11-02",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-03",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-04",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-05",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-06",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-07",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-08",
+          "weeklyOff": true,
+          "holiday": false
+        },
+        {
+          "date": "2026-11-09",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-10",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-11",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-12",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-13",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-14",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-15",
+          "weeklyOff": true,
+          "holiday": false
+        },
+        {
+          "date": "2026-11-16",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-17",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-18",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-19",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-20",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-21",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-22",
+          "weeklyOff": true,
+          "holiday": false
+        },
+        {
+          "date": "2026-11-23",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-24",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-25",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-26",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-27",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-28",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-29",
+          "weeklyOff": true,
+          "holiday": false
+        },
+        {
+          "date": "2026-11-30",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        }
+      ],
+      "manualEntries": [
+        {
+          "id": "T6-pending",
+          "kind": "incentive",
+          "amountPaise": 200000,
+          "status": "pending",
+          "reason": "T6-pending fixture entry",
+          "idempotencyKey": "T6-pending"
+        },
+        {
+          "id": "T6-rejected",
+          "kind": "incentive",
+          "amountPaise": 300000,
+          "status": "rejected",
+          "reason": "T6-rejected fixture entry",
+          "idempotencyKey": "T6-rejected"
+        }
+      ],
+      "rules": [
+        {
+          "id": "T6-rule",
+          "kind": "incentive",
+          "metric": "absent_days",
+          "condition": {
+            "operator": "=",
+            "threshold": 1
+          },
+          "calculation": {
+            "type": "FIXED",
+            "amountPaise": 50000
+          }
+        }
+      ]
+    },
+    "expected": {
+      "netPayPaise": 2000000,
+      "unpaidDays": 0
+    }
+  },
+  {
+    "id": "T7",
+    "scenario": "Fixed deduction ₹200",
+    "input": {
+      "period": {
+        "year": 2026,
+        "month": 11
+      },
+      "monthlySalaryPaise": 2000000,
+      "joiningDate": "2026-01-01",
+      "exitDate": null,
+      "weeklyOffWeekday": 0,
+      "days": [
+        {
+          "date": "2026-11-01",
+          "weeklyOff": true,
+          "holiday": false
+        },
+        {
+          "date": "2026-11-02",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-03",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-04",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-05",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-06",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-07",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-08",
+          "weeklyOff": true,
+          "holiday": false
+        },
+        {
+          "date": "2026-11-09",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-10",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-11",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-12",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-13",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-14",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-15",
+          "weeklyOff": true,
+          "holiday": false
+        },
+        {
+          "date": "2026-11-16",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-17",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-18",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-19",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-20",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-21",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-22",
+          "weeklyOff": true,
+          "holiday": false
+        },
+        {
+          "date": "2026-11-23",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-24",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-25",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-26",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-27",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-28",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-29",
+          "weeklyOff": true,
+          "holiday": false
+        },
+        {
+          "date": "2026-11-30",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        }
+      ],
+      "manualEntries": [
+        {
+          "id": "T7-deduction",
+          "kind": "deduction",
+          "amountPaise": 20000,
+          "status": "approved",
+          "reason": "T7-deduction fixture entry",
+          "idempotencyKey": "T7-deduction"
+        }
+      ]
+    },
+    "expected": {
+      "netPayPaise": 1980000,
+      "unpaidDays": 0
+    }
+  },
+  {
+    "id": "T8",
+    "scenario": "5 late marks, ₹50 per mark beyond 2",
+    "input": {
+      "period": {
+        "year": 2026,
+        "month": 11
+      },
+      "monthlySalaryPaise": 2000000,
+      "joiningDate": "2026-01-01",
+      "exitDate": null,
+      "weeklyOffWeekday": 0,
+      "days": [
+        {
+          "date": "2026-11-01",
+          "weeklyOff": true,
+          "holiday": false
+        },
+        {
+          "date": "2026-11-02",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": true
+          }
+        },
+        {
+          "date": "2026-11-03",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": true
+          }
+        },
+        {
+          "date": "2026-11-04",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": true
+          }
+        },
+        {
+          "date": "2026-11-05",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": true
+          }
+        },
+        {
+          "date": "2026-11-06",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": true
+          }
+        },
+        {
+          "date": "2026-11-07",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-08",
+          "weeklyOff": true,
+          "holiday": false
+        },
+        {
+          "date": "2026-11-09",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-10",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-11",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-12",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-13",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-14",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-15",
+          "weeklyOff": true,
+          "holiday": false
+        },
+        {
+          "date": "2026-11-16",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-17",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-18",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-19",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-20",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-21",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-22",
+          "weeklyOff": true,
+          "holiday": false
+        },
+        {
+          "date": "2026-11-23",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-24",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-25",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-26",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-27",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-28",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-29",
+          "weeklyOff": true,
+          "holiday": false
+        },
+        {
+          "date": "2026-11-30",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        }
+      ],
+      "rules": [
+        {
+          "id": "T8-late-rule",
+          "kind": "deduction",
+          "metric": "late_marks",
+          "condition": {
+            "operator": ">",
+            "threshold": 2
+          },
+          "calculation": {
+            "type": "PER_UNIT_ABOVE",
+            "amountPaise": 5000
+          }
+        }
+      ]
+    },
+    "expected": {
+      "netPayPaise": 1985000,
+      "unpaidDays": 0,
+      "ruleDeductionsPaise": 15000
+    }
+  },
+  {
+    "id": "T9",
+    "scenario": "2 unpaid days, ₹2,000 incentive, ₹200 fixed deduction",
+    "input": {
+      "period": {
+        "year": 2026,
+        "month": 11
+      },
+      "monthlySalaryPaise": 2000000,
+      "joiningDate": "2026-01-01",
+      "exitDate": null,
+      "weeklyOffWeekday": 0,
+      "days": [
+        {
+          "date": "2026-11-01",
+          "weeklyOff": true,
+          "holiday": false
+        },
+        {
+          "date": "2026-11-02",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-03",
+          "weeklyOff": false,
+          "holiday": false,
+          "approvedLeave": {
+            "status": "approved",
+            "payType": "unpaid",
+            "fraction": 1
+          }
+        },
+        {
+          "date": "2026-11-04",
+          "weeklyOff": false,
+          "holiday": false,
+          "approvedLeave": {
+            "status": "approved",
+            "payType": "unpaid",
+            "fraction": 1
+          }
+        },
+        {
+          "date": "2026-11-05",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-06",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-07",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-08",
+          "weeklyOff": true,
+          "holiday": false
+        },
+        {
+          "date": "2026-11-09",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-10",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-11",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-12",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-13",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-14",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-15",
+          "weeklyOff": true,
+          "holiday": false
+        },
+        {
+          "date": "2026-11-16",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-17",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-18",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-19",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-20",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-21",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-22",
+          "weeklyOff": true,
+          "holiday": false
+        },
+        {
+          "date": "2026-11-23",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-24",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-25",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-26",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-27",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-28",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-29",
+          "weeklyOff": true,
+          "holiday": false
+        },
+        {
+          "date": "2026-11-30",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        }
+      ],
+      "manualEntries": [
+        {
+          "id": "T9-incentive",
+          "kind": "incentive",
+          "amountPaise": 200000,
+          "status": "approved",
+          "reason": "T9-incentive fixture entry",
+          "idempotencyKey": "T9-incentive"
+        },
+        {
+          "id": "T9-deduction",
+          "kind": "deduction",
+          "amountPaise": 20000,
+          "status": "approved",
+          "reason": "T9-deduction fixture entry",
+          "idempotencyKey": "T9-deduction"
+        }
+      ]
+    },
+    "expected": {
+      "netPayPaise": 2046667,
+      "unpaidDays": 2
+    }
+  },
+  {
+    "id": "T10",
+    "scenario": "Full worked example from §7.3",
+    "input": {
+      "period": {
+        "year": 2026,
+        "month": 11
+      },
+      "monthlySalaryPaise": 2000000,
+      "joiningDate": "2026-01-01",
+      "exitDate": null,
+      "weeklyOffWeekday": 0,
+      "days": [
+        {
+          "date": "2026-11-01",
+          "weeklyOff": true,
+          "holiday": false
+        },
+        {
+          "date": "2026-11-02",
+          "weeklyOff": false,
+          "holiday": false
+        },
+        {
+          "date": "2026-11-03",
+          "weeklyOff": false,
+          "holiday": false,
+          "approvedLeave": {
+            "status": "approved",
+            "payType": "unpaid",
+            "fraction": 1
+          }
+        },
+        {
+          "date": "2026-11-04",
+          "weeklyOff": false,
+          "holiday": false,
+          "approvedLeave": {
+            "status": "approved",
+            "payType": "unpaid",
+            "fraction": 1
+          }
+        },
+        {
+          "date": "2026-11-05",
+          "weeklyOff": false,
+          "holiday": false,
+          "approvedLeave": {
+            "status": "approved",
+            "payType": "paid",
+            "fraction": 1
+          }
+        },
+        {
+          "date": "2026-11-06",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "half_day",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-07",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "half_day",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-08",
+          "weeklyOff": true,
+          "holiday": false
+        },
+        {
+          "date": "2026-11-09",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": true
+          }
+        },
+        {
+          "date": "2026-11-10",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": true
+          }
+        },
+        {
+          "date": "2026-11-11",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": true
+          }
+        },
+        {
+          "date": "2026-11-12",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": true
+          }
+        },
+        {
+          "date": "2026-11-13",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-14",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-15",
+          "weeklyOff": true,
+          "holiday": false
+        },
+        {
+          "date": "2026-11-16",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-17",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-18",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-19",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-20",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-21",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-22",
+          "weeklyOff": true,
+          "holiday": false
+        },
+        {
+          "date": "2026-11-23",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-24",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-25",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-26",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-27",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-28",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-29",
+          "weeklyOff": true,
+          "holiday": false
+        },
+        {
+          "date": "2026-11-30",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        }
+      ],
+      "manualEntries": [
+        {
+          "id": "T10-incentive",
+          "kind": "incentive",
+          "amountPaise": 200000,
+          "status": "approved",
+          "reason": "T10-incentive fixture entry",
+          "idempotencyKey": "T10-incentive"
+        },
+        {
+          "id": "T10-fixed",
+          "kind": "deduction",
+          "amountPaise": 20000,
+          "status": "approved",
+          "reason": "T10-fixed fixture entry",
+          "idempotencyKey": "T10-fixed"
+        }
+      ],
+      "rules": [
+        {
+          "id": "T10-late-rule",
+          "kind": "deduction",
+          "metric": "late_marks",
+          "condition": {
+            "operator": ">",
+            "threshold": 2
+          },
+          "calculation": {
+            "type": "PER_UNIT_ABOVE",
+            "amountPaise": 5000
+          }
+        }
+      ]
+    },
+    "expected": {
+      "netPayPaise": 1903333,
+      "unpaidDays": 4
+    }
+  },
+  {
+    "id": "T11",
+    "scenario": "1 day absent without leave",
+    "input": {
+      "period": {
+        "year": 2026,
+        "month": 11
+      },
+      "monthlySalaryPaise": 2000000,
+      "joiningDate": "2026-01-01",
+      "exitDate": null,
+      "weeklyOffWeekday": 0,
+      "days": [
+        {
+          "date": "2026-11-01",
+          "weeklyOff": true,
+          "holiday": false
+        },
+        {
+          "date": "2026-11-02",
+          "weeklyOff": false,
+          "holiday": false
+        },
+        {
+          "date": "2026-11-03",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-04",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-05",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-06",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-07",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-08",
+          "weeklyOff": true,
+          "holiday": false
+        },
+        {
+          "date": "2026-11-09",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-10",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-11",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-12",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-13",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-14",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-15",
+          "weeklyOff": true,
+          "holiday": false
+        },
+        {
+          "date": "2026-11-16",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-17",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-18",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-19",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-20",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-21",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-22",
+          "weeklyOff": true,
+          "holiday": false
+        },
+        {
+          "date": "2026-11-23",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-24",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-25",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-26",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-27",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-28",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-29",
+          "weeklyOff": true,
+          "holiday": false
+        },
+        {
+          "date": "2026-11-30",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        }
+      ]
+    },
+    "expected": {
+      "netPayPaise": 1933333,
+      "unpaidDays": 1,
+      "exceptions": [
+        "ABSENCE_WITHOUT_LEAVE"
+      ]
+    }
+  },
+  {
+    "id": "T12",
+    "scenario": "3 half-day attendances, no leave",
+    "input": {
+      "period": {
+        "year": 2026,
+        "month": 11
+      },
+      "monthlySalaryPaise": 2000000,
+      "joiningDate": "2026-01-01",
+      "exitDate": null,
+      "weeklyOffWeekday": 0,
+      "days": [
+        {
+          "date": "2026-11-01",
+          "weeklyOff": true,
+          "holiday": false
+        },
+        {
+          "date": "2026-11-02",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "half_day",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-03",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "half_day",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-04",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "half_day",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-05",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-06",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-07",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-08",
+          "weeklyOff": true,
+          "holiday": false
+        },
+        {
+          "date": "2026-11-09",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-10",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-11",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-12",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-13",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-14",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-15",
+          "weeklyOff": true,
+          "holiday": false
+        },
+        {
+          "date": "2026-11-16",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-17",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-18",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-19",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-20",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-21",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-22",
+          "weeklyOff": true,
+          "holiday": false
+        },
+        {
+          "date": "2026-11-23",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-24",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-25",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-26",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-27",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-28",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-29",
+          "weeklyOff": true,
+          "holiday": false
+        },
+        {
+          "date": "2026-11-30",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        }
+      ]
+    },
+    "expected": {
+      "netPayPaise": 1900000,
+      "unpaidDays": 1.5
+    }
+  },
+  {
+    "id": "T13",
+    "scenario": "No attendance or leave all month (25 working days unpaid)",
+    "input": {
+      "period": {
+        "year": 2026,
+        "month": 11
+      },
+      "monthlySalaryPaise": 2000000,
+      "joiningDate": "2026-01-01",
+      "exitDate": null,
+      "weeklyOffWeekday": 0,
+      "days": [
+        {
+          "date": "2026-11-01",
+          "weeklyOff": true,
+          "holiday": false
+        },
+        {
+          "date": "2026-11-02",
+          "weeklyOff": false,
+          "holiday": false
+        },
+        {
+          "date": "2026-11-03",
+          "weeklyOff": false,
+          "holiday": false
+        },
+        {
+          "date": "2026-11-04",
+          "weeklyOff": false,
+          "holiday": false
+        },
+        {
+          "date": "2026-11-05",
+          "weeklyOff": false,
+          "holiday": false
+        },
+        {
+          "date": "2026-11-06",
+          "weeklyOff": false,
+          "holiday": false
+        },
+        {
+          "date": "2026-11-07",
+          "weeklyOff": false,
+          "holiday": false
+        },
+        {
+          "date": "2026-11-08",
+          "weeklyOff": true,
+          "holiday": false
+        },
+        {
+          "date": "2026-11-09",
+          "weeklyOff": false,
+          "holiday": false
+        },
+        {
+          "date": "2026-11-10",
+          "weeklyOff": false,
+          "holiday": false
+        },
+        {
+          "date": "2026-11-11",
+          "weeklyOff": false,
+          "holiday": false
+        },
+        {
+          "date": "2026-11-12",
+          "weeklyOff": false,
+          "holiday": false
+        },
+        {
+          "date": "2026-11-13",
+          "weeklyOff": false,
+          "holiday": false
+        },
+        {
+          "date": "2026-11-14",
+          "weeklyOff": false,
+          "holiday": false
+        },
+        {
+          "date": "2026-11-15",
+          "weeklyOff": true,
+          "holiday": false
+        },
+        {
+          "date": "2026-11-16",
+          "weeklyOff": false,
+          "holiday": false
+        },
+        {
+          "date": "2026-11-17",
+          "weeklyOff": false,
+          "holiday": false
+        },
+        {
+          "date": "2026-11-18",
+          "weeklyOff": false,
+          "holiday": false
+        },
+        {
+          "date": "2026-11-19",
+          "weeklyOff": false,
+          "holiday": false
+        },
+        {
+          "date": "2026-11-20",
+          "weeklyOff": false,
+          "holiday": false
+        },
+        {
+          "date": "2026-11-21",
+          "weeklyOff": false,
+          "holiday": false
+        },
+        {
+          "date": "2026-11-22",
+          "weeklyOff": true,
+          "holiday": false
+        },
+        {
+          "date": "2026-11-23",
+          "weeklyOff": false,
+          "holiday": false
+        },
+        {
+          "date": "2026-11-24",
+          "weeklyOff": false,
+          "holiday": false
+        },
+        {
+          "date": "2026-11-25",
+          "weeklyOff": false,
+          "holiday": false
+        },
+        {
+          "date": "2026-11-26",
+          "weeklyOff": false,
+          "holiday": false
+        },
+        {
+          "date": "2026-11-27",
+          "weeklyOff": false,
+          "holiday": false
+        },
+        {
+          "date": "2026-11-28",
+          "weeklyOff": false,
+          "holiday": false
+        },
+        {
+          "date": "2026-11-29",
+          "weeklyOff": true,
+          "holiday": false
+        },
+        {
+          "date": "2026-11-30",
+          "weeklyOff": false,
+          "holiday": false
+        }
+      ]
+    },
+    "expected": {
+      "netPayPaise": 333333,
+      "unpaidDays": 25,
+      "exceptions": [
+        "NO_ATTENDANCE_ALL_MONTH"
+      ]
+    }
+  },
+  {
+    "id": "T14",
+    "scenario": "Joined 16 November, full attendance after",
+    "input": {
+      "period": {
+        "year": 2026,
+        "month": 11
+      },
+      "monthlySalaryPaise": 2000000,
+      "joiningDate": "2026-11-16",
+      "exitDate": null,
+      "weeklyOffWeekday": 0,
+      "days": [
+        {
+          "date": "2026-11-01",
+          "weeklyOff": true,
+          "holiday": false
+        },
+        {
+          "date": "2026-11-02",
+          "weeklyOff": false,
+          "holiday": false
+        },
+        {
+          "date": "2026-11-03",
+          "weeklyOff": false,
+          "holiday": false
+        },
+        {
+          "date": "2026-11-04",
+          "weeklyOff": false,
+          "holiday": false
+        },
+        {
+          "date": "2026-11-05",
+          "weeklyOff": false,
+          "holiday": false
+        },
+        {
+          "date": "2026-11-06",
+          "weeklyOff": false,
+          "holiday": false
+        },
+        {
+          "date": "2026-11-07",
+          "weeklyOff": false,
+          "holiday": false
+        },
+        {
+          "date": "2026-11-08",
+          "weeklyOff": true,
+          "holiday": false
+        },
+        {
+          "date": "2026-11-09",
+          "weeklyOff": false,
+          "holiday": false
+        },
+        {
+          "date": "2026-11-10",
+          "weeklyOff": false,
+          "holiday": false
+        },
+        {
+          "date": "2026-11-11",
+          "weeklyOff": false,
+          "holiday": false
+        },
+        {
+          "date": "2026-11-12",
+          "weeklyOff": false,
+          "holiday": false
+        },
+        {
+          "date": "2026-11-13",
+          "weeklyOff": false,
+          "holiday": false
+        },
+        {
+          "date": "2026-11-14",
+          "weeklyOff": false,
+          "holiday": false
+        },
+        {
+          "date": "2026-11-15",
+          "weeklyOff": true,
+          "holiday": false
+        },
+        {
+          "date": "2026-11-16",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-17",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-18",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-19",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-20",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-21",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-22",
+          "weeklyOff": true,
+          "holiday": false
+        },
+        {
+          "date": "2026-11-23",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-24",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-25",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-26",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-27",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-28",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-29",
+          "weeklyOff": true,
+          "holiday": false
+        },
+        {
+          "date": "2026-11-30",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        }
+      ]
+    },
+    "expected": {
+      "netPayPaise": 1000000,
+      "unpaidDays": 0
+    }
+  },
+  {
+    "id": "T15",
+    "scenario": "Joined 16 November, 1 unpaid day",
+    "input": {
+      "period": {
+        "year": 2026,
+        "month": 11
+      },
+      "monthlySalaryPaise": 2000000,
+      "joiningDate": "2026-11-16",
+      "exitDate": null,
+      "weeklyOffWeekday": 0,
+      "days": [
+        {
+          "date": "2026-11-01",
+          "weeklyOff": true,
+          "holiday": false
+        },
+        {
+          "date": "2026-11-02",
+          "weeklyOff": false,
+          "holiday": false
+        },
+        {
+          "date": "2026-11-03",
+          "weeklyOff": false,
+          "holiday": false
+        },
+        {
+          "date": "2026-11-04",
+          "weeklyOff": false,
+          "holiday": false
+        },
+        {
+          "date": "2026-11-05",
+          "weeklyOff": false,
+          "holiday": false
+        },
+        {
+          "date": "2026-11-06",
+          "weeklyOff": false,
+          "holiday": false
+        },
+        {
+          "date": "2026-11-07",
+          "weeklyOff": false,
+          "holiday": false
+        },
+        {
+          "date": "2026-11-08",
+          "weeklyOff": true,
+          "holiday": false
+        },
+        {
+          "date": "2026-11-09",
+          "weeklyOff": false,
+          "holiday": false
+        },
+        {
+          "date": "2026-11-10",
+          "weeklyOff": false,
+          "holiday": false
+        },
+        {
+          "date": "2026-11-11",
+          "weeklyOff": false,
+          "holiday": false
+        },
+        {
+          "date": "2026-11-12",
+          "weeklyOff": false,
+          "holiday": false
+        },
+        {
+          "date": "2026-11-13",
+          "weeklyOff": false,
+          "holiday": false
+        },
+        {
+          "date": "2026-11-14",
+          "weeklyOff": false,
+          "holiday": false
+        },
+        {
+          "date": "2026-11-15",
+          "weeklyOff": true,
+          "holiday": false
+        },
+        {
+          "date": "2026-11-16",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-17",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-18",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-19",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-20",
+          "weeklyOff": false,
+          "holiday": false,
+          "approvedLeave": {
+            "status": "approved",
+            "payType": "unpaid",
+            "fraction": 1
+          }
+        },
+        {
+          "date": "2026-11-21",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-22",
+          "weeklyOff": true,
+          "holiday": false
+        },
+        {
+          "date": "2026-11-23",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-24",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-25",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-26",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-27",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-28",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-29",
+          "weeklyOff": true,
+          "holiday": false
+        },
+        {
+          "date": "2026-11-30",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        }
+      ]
+    },
+    "expected": {
+      "netPayPaise": 933333,
+      "unpaidDays": 1
+    }
+  },
+  {
+    "id": "T16",
+    "scenario": "Store holiday on 12 November, employee absent that day",
+    "input": {
+      "period": {
+        "year": 2026,
+        "month": 11
+      },
+      "monthlySalaryPaise": 2000000,
+      "joiningDate": "2026-01-01",
+      "exitDate": null,
+      "weeklyOffWeekday": 0,
+      "days": [
+        {
+          "date": "2026-11-01",
+          "weeklyOff": true,
+          "holiday": false
+        },
+        {
+          "date": "2026-11-02",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-03",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-04",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-05",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-06",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-07",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-08",
+          "weeklyOff": true,
+          "holiday": false
+        },
+        {
+          "date": "2026-11-09",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-10",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-11",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-12",
+          "weeklyOff": false,
+          "holiday": true
+        },
+        {
+          "date": "2026-11-13",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-14",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-15",
+          "weeklyOff": true,
+          "holiday": false
+        },
+        {
+          "date": "2026-11-16",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-17",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-18",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-19",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-20",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-21",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-22",
+          "weeklyOff": true,
+          "holiday": false
+        },
+        {
+          "date": "2026-11-23",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-24",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-25",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-26",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-27",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-28",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-29",
+          "weeklyOff": true,
+          "holiday": false
+        },
+        {
+          "date": "2026-11-30",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        }
+      ]
+    },
+    "expected": {
+      "netPayPaise": 2000000,
+      "unpaidDays": 0
+    }
+  },
+  {
+    "id": "T17",
+    "scenario": "Unpaid leave request Fri 6 to Mon 9 November; Sunday excluded",
+    "input": {
+      "period": {
+        "year": 2026,
+        "month": 11
+      },
+      "monthlySalaryPaise": 2000000,
+      "joiningDate": "2026-01-01",
+      "exitDate": null,
+      "weeklyOffWeekday": 0,
+      "days": [
+        {
+          "date": "2026-11-01",
+          "weeklyOff": true,
+          "holiday": false
+        },
+        {
+          "date": "2026-11-02",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-03",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-04",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-05",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-06",
+          "weeklyOff": false,
+          "holiday": false,
+          "approvedLeave": {
+            "status": "approved",
+            "payType": "unpaid",
+            "fraction": 1
+          }
+        },
+        {
+          "date": "2026-11-07",
+          "weeklyOff": false,
+          "holiday": false,
+          "approvedLeave": {
+            "status": "approved",
+            "payType": "unpaid",
+            "fraction": 1
+          }
+        },
+        {
+          "date": "2026-11-08",
+          "weeklyOff": true,
+          "holiday": false
+        },
+        {
+          "date": "2026-11-09",
+          "weeklyOff": false,
+          "holiday": false,
+          "approvedLeave": {
+            "status": "approved",
+            "payType": "unpaid",
+            "fraction": 1
+          }
+        },
+        {
+          "date": "2026-11-10",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-11",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-12",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-13",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-14",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-15",
+          "weeklyOff": true,
+          "holiday": false
+        },
+        {
+          "date": "2026-11-16",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-17",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-18",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-19",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-20",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-21",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-22",
+          "weeklyOff": true,
+          "holiday": false
+        },
+        {
+          "date": "2026-11-23",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-24",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-25",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-26",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-27",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-28",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-29",
+          "weeklyOff": true,
+          "holiday": false
+        },
+        {
+          "date": "2026-11-30",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        }
+      ]
+    },
+    "expected": {
+      "netPayPaise": 1800000,
+      "unpaidDays": 3
+    }
+  },
+  {
+    "id": "T18",
+    "scenario": "Salary ₹3,000, fixed deduction ₹5,000",
+    "input": {
+      "period": {
+        "year": 2026,
+        "month": 11
+      },
+      "monthlySalaryPaise": 300000,
+      "joiningDate": "2026-01-01",
+      "exitDate": null,
+      "weeklyOffWeekday": 0,
+      "days": [
+        {
+          "date": "2026-11-01",
+          "weeklyOff": true,
+          "holiday": false
+        },
+        {
+          "date": "2026-11-02",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-03",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-04",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-05",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-06",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-07",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-08",
+          "weeklyOff": true,
+          "holiday": false
+        },
+        {
+          "date": "2026-11-09",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-10",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-11",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-12",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-13",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-14",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-15",
+          "weeklyOff": true,
+          "holiday": false
+        },
+        {
+          "date": "2026-11-16",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-17",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-18",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-19",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-20",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-21",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-22",
+          "weeklyOff": true,
+          "holiday": false
+        },
+        {
+          "date": "2026-11-23",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-24",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-25",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-26",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-27",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-28",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-29",
+          "weeklyOff": true,
+          "holiday": false
+        },
+        {
+          "date": "2026-11-30",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        }
+      ],
+      "manualEntries": [
+        {
+          "id": "T18-deduction",
+          "kind": "deduction",
+          "amountPaise": 500000,
+          "status": "approved",
+          "reason": "T18-deduction fixture entry",
+          "idempotencyKey": "T18-deduction"
+        }
+      ]
+    },
+    "expected": {
+      "netPayPaise": 0,
+      "unpaidDays": 0,
+      "shortfallPaise": 200000,
+      "exceptions": [
+        "NET_PAY_ZERO"
+      ]
+    }
+  },
+  {
+    "id": "T19",
+    "scenario": "Same incentive submitted twice with same idempotency key",
+    "input": {
+      "period": {
+        "year": 2026,
+        "month": 11
+      },
+      "monthlySalaryPaise": 2000000,
+      "joiningDate": "2026-01-01",
+      "exitDate": null,
+      "weeklyOffWeekday": 0,
+      "days": [
+        {
+          "date": "2026-11-01",
+          "weeklyOff": true,
+          "holiday": false
+        },
+        {
+          "date": "2026-11-02",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-03",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-04",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-05",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-06",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-07",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-08",
+          "weeklyOff": true,
+          "holiday": false
+        },
+        {
+          "date": "2026-11-09",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-10",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-11",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-12",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-13",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-14",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-15",
+          "weeklyOff": true,
+          "holiday": false
+        },
+        {
+          "date": "2026-11-16",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-17",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-18",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-19",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-20",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-21",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-22",
+          "weeklyOff": true,
+          "holiday": false
+        },
+        {
+          "date": "2026-11-23",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-24",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-25",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-26",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-27",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-28",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-29",
+          "weeklyOff": true,
+          "holiday": false
+        },
+        {
+          "date": "2026-11-30",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        }
+      ],
+      "manualEntries": [
+        {
+          "id": "T19-incentive",
+          "kind": "incentive",
+          "amountPaise": 200000,
+          "status": "approved",
+          "reason": "T19-incentive fixture entry",
+          "idempotencyKey": "T19-incentive"
+        }
+      ]
+    },
+    "expected": {
+      "netPayPaise": 2200000,
+      "unpaidDays": 0
+    },
+    "idempotencySubmissions": {
+      "idempotencyKey": "T19-incentive",
+      "submissionCount": 2,
+      "expectedStoredEntries": 1
+    }
+  },
+  {
+    "id": "T20",
+    "scenario": "3-day paid leave request with only 1 paid day left; manager approves",
+    "input": {
+      "period": {
+        "year": 2026,
+        "month": 11
+      },
+      "monthlySalaryPaise": 2000000,
+      "joiningDate": "2026-01-01",
+      "exitDate": null,
+      "weeklyOffWeekday": 0,
+      "days": [
+        {
+          "date": "2026-11-01",
+          "weeklyOff": true,
+          "holiday": false
+        },
+        {
+          "date": "2026-11-02",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-03",
+          "weeklyOff": false,
+          "holiday": false,
+          "approvedLeave": {
+            "status": "approved",
+            "payType": "paid",
+            "fraction": 1
+          }
+        },
+        {
+          "date": "2026-11-04",
+          "weeklyOff": false,
+          "holiday": false,
+          "approvedLeave": {
+            "status": "approved",
+            "payType": "unpaid",
+            "fraction": 1
+          }
+        },
+        {
+          "date": "2026-11-05",
+          "weeklyOff": false,
+          "holiday": false,
+          "approvedLeave": {
+            "status": "approved",
+            "payType": "unpaid",
+            "fraction": 1
+          }
+        },
+        {
+          "date": "2026-11-06",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-07",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-08",
+          "weeklyOff": true,
+          "holiday": false
+        },
+        {
+          "date": "2026-11-09",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-10",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-11",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-12",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-13",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-14",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-15",
+          "weeklyOff": true,
+          "holiday": false
+        },
+        {
+          "date": "2026-11-16",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-17",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-18",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-19",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-20",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-21",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-22",
+          "weeklyOff": true,
+          "holiday": false
+        },
+        {
+          "date": "2026-11-23",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-24",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-25",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-26",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-27",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-28",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-11-29",
+          "weeklyOff": true,
+          "holiday": false
+        },
+        {
+          "date": "2026-11-30",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        }
+      ]
+    },
+    "expected": {
+      "netPayPaise": 1866667,
+      "unpaidDays": 2
+    },
+    "leaveBalance": {
+      "paidDaysBefore": 1,
+      "requestedPaidDays": 3,
+      "approvedPaidDays": 1,
+      "convertedUnpaidDays": 2
+    }
+  },
+  {
+    "id": "T21",
+    "scenario": "Edit or recalculate after finalization",
+    "input": null,
+    "expected": null,
+    "lifecycle": {
+      "finalized": true,
+      "mutationRejected": true,
+      "httpStatus": 409,
+      "correction": "adjustment in next month"
+    }
+  },
+  {
+    "id": "T22",
+    "scenario": "December 2026, salary ₹10,000, 7 unpaid days",
+    "input": {
+      "period": {
+        "year": 2026,
+        "month": 12
+      },
+      "monthlySalaryPaise": 1000000,
+      "joiningDate": "2026-01-01",
+      "exitDate": null,
+      "weeklyOffWeekday": 0,
+      "days": [
+        {
+          "date": "2026-12-01",
+          "weeklyOff": false,
+          "holiday": false,
+          "approvedLeave": {
+            "status": "approved",
+            "payType": "unpaid",
+            "fraction": 1
+          }
+        },
+        {
+          "date": "2026-12-02",
+          "weeklyOff": false,
+          "holiday": false,
+          "approvedLeave": {
+            "status": "approved",
+            "payType": "unpaid",
+            "fraction": 1
+          }
+        },
+        {
+          "date": "2026-12-03",
+          "weeklyOff": false,
+          "holiday": false,
+          "approvedLeave": {
+            "status": "approved",
+            "payType": "unpaid",
+            "fraction": 1
+          }
+        },
+        {
+          "date": "2026-12-04",
+          "weeklyOff": false,
+          "holiday": false,
+          "approvedLeave": {
+            "status": "approved",
+            "payType": "unpaid",
+            "fraction": 1
+          }
+        },
+        {
+          "date": "2026-12-05",
+          "weeklyOff": false,
+          "holiday": false,
+          "approvedLeave": {
+            "status": "approved",
+            "payType": "unpaid",
+            "fraction": 1
+          }
+        },
+        {
+          "date": "2026-12-06",
+          "weeklyOff": true,
+          "holiday": false
+        },
+        {
+          "date": "2026-12-07",
+          "weeklyOff": false,
+          "holiday": false,
+          "approvedLeave": {
+            "status": "approved",
+            "payType": "unpaid",
+            "fraction": 1
+          }
+        },
+        {
+          "date": "2026-12-08",
+          "weeklyOff": false,
+          "holiday": false,
+          "approvedLeave": {
+            "status": "approved",
+            "payType": "unpaid",
+            "fraction": 1
+          }
+        },
+        {
+          "date": "2026-12-09",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-12-10",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-12-11",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-12-12",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-12-13",
+          "weeklyOff": true,
+          "holiday": false
+        },
+        {
+          "date": "2026-12-14",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-12-15",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-12-16",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-12-17",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-12-18",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-12-19",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-12-20",
+          "weeklyOff": true,
+          "holiday": false
+        },
+        {
+          "date": "2026-12-21",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-12-22",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-12-23",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-12-24",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-12-25",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-12-26",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-12-27",
+          "weeklyOff": true,
+          "holiday": false
+        },
+        {
+          "date": "2026-12-28",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-12-29",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-12-30",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        },
+        {
+          "date": "2026-12-31",
+          "weeklyOff": false,
+          "holiday": false,
+          "attendance": {
+            "status": "present",
+            "lateMark": false
+          }
+        }
+      ]
+    },
+    "expected": {
+      "netPayPaise": 774194,
+      "unpaidDays": 7,
+      "lopPaise": 225806
+    }
+  }
 ]
