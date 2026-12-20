@@ -40,6 +40,6 @@ describe("shared §7.4 golden fixture catalogue", () => {
   it("keeps lifecycle-only T21 outside the pure calculation input", () => {
     const t21 = fixtures.find((fixture) => fixture.id === "T21");
     expect(t21?.input).toBeNull();
-    expect(t21?.lifecycle?.httpStatus).toBe(409);
+    expect(t21 && "lifecycle" in t21 ? t21.lifecycle.httpStatus : undefined).toBe(409);
   });
 });
