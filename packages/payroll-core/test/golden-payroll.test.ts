@@ -64,10 +64,10 @@ describe("PayNest v2.1 §7.4 golden payroll fixtures", () => {
         expectedStoredEntries: 1,
       });
     }
-    expect(t19.input).not.toBeNull();
-    if (t19.input && "manualEntries" in t19.input) {
-      expect(t19.input.manualEntries).toHaveLength(1);
+    if (t19.input === null || !("manualEntries" in t19.input)) {
+      throw new Error("T19 must provide the single stored manual entry");
     }
+    expect(t19.input.manualEntries).toHaveLength(1);
     expect(calculatePayroll(t19.input).netPayPaise).toBe(2_200_000);
   });
 
