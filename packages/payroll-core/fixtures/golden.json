@@ -1,0 +1,128 @@
+{
+  "_note": "Golden test fixtures T1-T22 from the PayNest brief. All amounts and thresholds are TEST INPUTS, not product defaults. Expected values were worked out by hand (and by an independent calculation) before the engine was written.",
+  "defaults": {
+    "salaryRupees": "20000.00",
+    "period": "2026-11-01",
+    "employee": { "id": "emp-1", "designation": "Cashier", "joiningDate": "2026-01-01", "exitDate": null, "weeklyOffDow": 0 },
+    "salaryChangedThisMonth": false,
+    "attendance": { "mode": "all_working_days", "absent": [], "half": [], "short": [], "late": {} },
+    "leave": [],
+    "holidays": [],
+    "rules": [],
+    "entries": [],
+    "metrics": {},
+    "settings": { "reviewChangePercent": 20, "manualEntryReviewAmountRupees": null, "deductionCapPercent": null },
+    "history": { "previousNetRupees": null, "ruleIdsFiredBefore": null }
+  },
+  "fixtures": [
+    { "id": "T1", "title": "Full attendance on all working days",
+      "expected": { "netRupees": "20000.00", "unpaidDays": 0, "flags": [] } },
+
+    { "id": "T2", "title": "2 days approved paid leave",
+      "leave": [ { "date": "2026-11-10", "fraction": 1, "isPaid": true }, { "date": "2026-11-11", "fraction": 1, "isPaid": true } ],
+      "expected": { "netRupees": "20000.00", "unpaidDays": 0, "paidLeaveDays": 2, "flags": [] } },
+
+    { "id": "T3", "title": "2 days approved unpaid leave",
+      "leave": [ { "date": "2026-11-10", "fraction": 1, "isPaid": false }, { "date": "2026-11-11", "fraction": 1, "isPaid": false } ],
+      "expected": { "netRupees": "18666.67", "unpaidDays": 2, "lines": { "loss_of_pay": "1333.33" }, "flags": [] } },
+
+    { "id": "T4", "title": "2 paid and 3 unpaid leave days",
+      "leave": [
+        { "date": "2026-11-03", "fraction": 1, "isPaid": true }, { "date": "2026-11-04", "fraction": 1, "isPaid": true },
+        { "date": "2026-11-10", "fraction": 1, "isPaid": false }, { "date": "2026-11-11", "fraction": 1, "isPaid": false }, { "date": "2026-11-12", "fraction": 1, "isPaid": false } ],
+      "expected": { "netRupees": "18000.00", "unpaidDays": 3, "flags": [] } },
+
+    { "id": "T5", "title": "Approved incentive of 2,000",
+      "entries": [ { "id": "e1", "kind": "incentive", "period": "2026-11-01", "amountRupees": "2000.00", "reason": "Festival bonus", "status": "active", "idempotencyKey": "k1" } ],
+      "expected": { "netRupees": "22000.00", "grossRupees": "22000.00", "flags": [] } },
+
+    { "id": "T6", "title": "Incentive voided, and a rule whose condition is not met",
+      "entries": [ { "id": "e1", "kind": "incentive", "period": "2026-11-01", "amountRupees": "2000.00", "reason": "Voided bonus", "status": "inactive", "idempotencyKey": "k1" } ],
+      "rules": [ { "id": "r-bonus", "kind": "incentive", "name": "Bonus when absent", "scope": { "type": "all" }, "metric": "absent_days", "operator": ">", "threshold": 0, "calcType": "fixed", "amountRupees": "500.00", "priority": 1, "effectiveFrom": "2026-01-01", "effectiveTo": null, "active": true } ],
+      "expected": { "netRupees": "20000.00", "flags": [] } },
+
+    { "id": "T7", "title": "Fixed deduction of 200",
+      "entries": [ { "id": "e1", "kind": "deduction", "period": "2026-11-01", "amountRupees": "200.00", "reason": "Uniform", "status": "active", "idempotencyKey": "k1" } ],
+      "expected": { "netRupees": "19800.00", "flags": [] } },
+
+    { "id": "T8", "title": "5 late marks, rule: 50 per mark beyond 2",
+      "attendance": { "mode": "all_working_days", "absent": [], "half": [], "short": [], "late": { "2026-11-02": 10, "2026-11-03": 10, "2026-11-04": 10, "2026-11-05": 10, "2026-11-06": 10 } },
+      "rules": [ { "id": "r-late", "kind": "deduction", "name": "Late coming", "scope": { "type": "all" }, "metric": "late_marks", "operator": ">", "threshold": 2, "calcType": "per_unit_above", "amountRupees": "50.00", "priority": 1, "effectiveFrom": "2026-01-01", "effectiveTo": null, "active": true, "lineCode": "late_coming" } ],
+      "expected": { "netRupees": "19850.00", "lateMarks": 5, "lines": { "late_coming": "150.00" }, "flags": [] } },
+
+    { "id": "T9", "title": "2 unpaid days, 2,000 incentive, 200 fixed deduction",
+      "leave": [ { "date": "2026-11-10", "fraction": 1, "isPaid": false }, { "date": "2026-11-11", "fraction": 1, "isPaid": false } ],
+      "entries": [
+        { "id": "e1", "kind": "incentive", "period": "2026-11-01", "amountRupees": "2000.00", "reason": "Bonus", "status": "active", "idempotencyKey": "k1" },
+        { "id": "e2", "kind": "deduction", "period": "2026-11-01", "amountRupees": "200.00", "reason": "Uniform", "status": "active", "idempotencyKey": "k2" } ],
+      "expected": { "netRupees": "20466.67", "flags": [] } },
+
+    { "id": "T10", "title": "Full worked example from the brief (section 7.3)",
+      "attendance": { "mode": "all_working_days", "absent": ["2026-11-03"], "half": ["2026-11-09", "2026-11-10"], "short": [], "late": { "2026-11-11": 5, "2026-11-12": 5, "2026-11-13": 5, "2026-11-16": 5 } },
+      "leave": [
+        { "date": "2026-11-04", "fraction": 1, "isPaid": false }, { "date": "2026-11-05", "fraction": 1, "isPaid": false },
+        { "date": "2026-11-06", "fraction": 1, "isPaid": true } ],
+      "rules": [ { "id": "r-late", "kind": "deduction", "name": "Late coming", "scope": { "type": "all" }, "metric": "late_marks", "operator": ">", "threshold": 2, "calcType": "per_unit_above", "amountRupees": "50.00", "priority": 1, "effectiveFrom": "2026-01-01", "effectiveTo": null, "active": true, "lineCode": "late_coming" } ],
+      "entries": [
+        { "id": "e1", "kind": "incentive", "period": "2026-11-01", "amountRupees": "2000.00", "reason": "Bonus", "status": "active", "idempotencyKey": "k1" },
+        { "id": "e2", "kind": "deduction", "period": "2026-11-01", "amountRupees": "200.00", "reason": "Uniform", "status": "active", "idempotencyKey": "k2" } ],
+      "expected": { "netRupees": "19033.33", "grossRupees": "22000.00", "deductionsRupees": "2966.67", "unpaidDays": 4,
+        "lines": { "loss_of_pay": "2666.67", "fixed_deduction": "200.00", "late_coming": "100.00" }, "flags": ["absent_without_leave"] } },
+
+    { "id": "T11", "title": "1 day absent without leave",
+      "attendance": { "mode": "all_working_days", "absent": ["2026-11-10"], "half": [], "short": [], "late": {} },
+      "expected": { "netRupees": "19333.33", "unpaidDays": 1, "flags": ["absent_without_leave"] } },
+
+    { "id": "T12", "title": "3 half-day attendances, no leave",
+      "attendance": { "mode": "all_working_days", "absent": [], "half": ["2026-11-02", "2026-11-03", "2026-11-04"], "short": [], "late": {} },
+      "expected": { "netRupees": "19000.00", "unpaidDays": 1.5, "flags": [] } },
+
+    { "id": "T13", "title": "No attendance or leave all month (25 working days unpaid)",
+      "attendance": { "mode": "none", "absent": [], "half": [], "short": [], "late": {} },
+      "expected": { "netRupees": "3333.33", "unpaidDays": 25, "flags": ["absent_without_leave", "no_attendance"] } },
+
+    { "id": "T14", "title": "Joined 16 November, full attendance after joining",
+      "employee": { "id": "emp-1", "designation": "Cashier", "joiningDate": "2026-11-16", "exitDate": null, "weeklyOffDow": 0 },
+      "expected": { "netRupees": "10000.00", "daysNotEmployed": 15, "unpaidDays": 0, "flags": ["joiner_or_leaver"] } },
+
+    { "id": "T15", "title": "Joined 16 November, 1 unpaid leave day",
+      "employee": { "id": "emp-1", "designation": "Cashier", "joiningDate": "2026-11-16", "exitDate": null, "weeklyOffDow": 0 },
+      "leave": [ { "date": "2026-11-17", "fraction": 1, "isPaid": false } ],
+      "expected": { "netRupees": "9333.33", "unpaidDays": 1, "flags": ["joiner_or_leaver"] } },
+
+    { "id": "T16", "title": "Store holiday on 12 November, employee absent that day",
+      "holidays": ["2026-11-12"],
+      "attendance": { "mode": "all_working_days", "absent": ["2026-11-12"], "half": [], "short": [], "late": {} },
+      "expected": { "netRupees": "20000.00", "unpaidDays": 0, "flags": [] } },
+
+    { "id": "T17", "title": "Unpaid leave Fri 6 to Mon 9 November (Sunday excluded, 3 working days)",
+      "leave": [ { "date": "2026-11-06", "fraction": 1, "isPaid": false }, { "date": "2026-11-07", "fraction": 1, "isPaid": false }, { "date": "2026-11-09", "fraction": 1, "isPaid": false } ],
+      "expected": { "netRupees": "18000.00", "unpaidDays": 3, "flags": [] } },
+
+    { "id": "T18", "title": "Salary 3,000 with a fixed deduction of 5,000",
+      "salaryRupees": "3000.00",
+      "entries": [ { "id": "e1", "kind": "deduction", "period": "2026-11-01", "amountRupees": "5000.00", "reason": "Advance recovery", "status": "active", "idempotencyKey": "k1" } ],
+      "expected": { "netRupees": "0.00", "shortfallRupees": "2000.00", "flags": ["net_floored"] } },
+
+    { "id": "T19", "title": "Same incentive submitted twice with the same idempotency key",
+      "entries": [
+        { "id": "e1", "kind": "incentive", "period": "2026-11-01", "amountRupees": "2000.00", "reason": "Bonus", "status": "active", "idempotencyKey": "k1" },
+        { "id": "e1b", "kind": "incentive", "period": "2026-11-01", "amountRupees": "2000.00", "reason": "Bonus", "status": "active", "idempotencyKey": "k1" } ],
+      "expected": { "netRupees": "22000.00", "incentiveLineCount": 1, "flags": [] } },
+
+    { "id": "T20", "title": "3-day paid leave request with only 1 paid day left: approved as 1 paid + 2 unpaid",
+      "leave": [ { "date": "2026-11-10", "fraction": 1, "isPaid": true }, { "date": "2026-11-11", "fraction": 1, "isPaid": false }, { "date": "2026-11-12", "fraction": 1, "isPaid": false } ],
+      "expected": { "netRupees": "18666.67", "unpaidDays": 2, "paidLeaveDays": 1, "flags": [] } },
+
+    { "id": "T21", "layer": "database", "title": "Edit or recalculate after finalization is rejected",
+      "note": "Not an engine behaviour. Enforced by database triggers and covered by the schema tests (finalized runs, items, lines and closed-month records are immutable)." },
+
+    { "id": "T22", "title": "December 2026 (31 days), salary 10,000, 7 unpaid days",
+      "period": "2026-12-01", "salaryRupees": "10000.00",
+      "leave": [
+        { "date": "2026-12-01", "fraction": 1, "isPaid": false }, { "date": "2026-12-02", "fraction": 1, "isPaid": false }, { "date": "2026-12-03", "fraction": 1, "isPaid": false },
+        { "date": "2026-12-04", "fraction": 1, "isPaid": false }, { "date": "2026-12-05", "fraction": 1, "isPaid": false }, { "date": "2026-12-07", "fraction": 1, "isPaid": false },
+        { "date": "2026-12-08", "fraction": 1, "isPaid": false } ],
+      "expected": { "netRupees": "7741.94", "unpaidDays": 7, "lines": { "loss_of_pay": "2258.06" }, "flags": [] } }
+  ]
+}

@@ -1,12 +1,19 @@
 {
   "name": "@paynest/payroll-core",
   "version": "0.1.0",
-  "private": true,
+  "description": "PayNest payroll engine: pure functions, integer paise, no I/O",
   "type": "module",
+  "main": "src/index.ts",
   "scripts": {
-    "test": "node ./node_modules/vitest/vitest.mjs run"
+    "test": "node ./node_modules/vitest/vitest.mjs run",
+    "typecheck": "tsc --noEmit"
   },
+  "license": "UNLICENSED",
+  "private": true,
   "devDependencies": {
+    "@types/node": "^26.6.12",
+    "fast-check": "^5.0.1",
+    "typescript": "^7.1.2",
     "vitest": "^5.1.2"
   }
 }

@@ -1,60 +1,28 @@
 # @paynest/payroll-core
 
-Pure TypeScript payroll calculation package. This package is being built
-test-first from PayNest Project Handoff Brief v2.1.
+The PayNest payroll engine: one employee and one month in, payroll item and payslip lines out.
+Pure functions. No database, no network, no clock. Money is integer paise.
 
-## Current stage
+## Run
+    npm install
+    npm test          # 50 tests: golden fixtures T1-T22, unit tests, property tests
+    npm run typecheck
 
-The complete T1–T22 fixture catalogue and calculation-contract tests are
-committed. The production calculation module is intentionally not implemented
-yet. The suite is expected to be red until `src/index.ts` implements the
-contract exercised by the tests.
+## Use
+    import { calculatePayroll } from './src/index.ts';
+    const result = calculatePayroll(input);   // see src/types.ts for PayrollInput / PayrollResult
 
-## Run tests
+## What it does
+- Day-by-day classification (report section 7.1): not employed, leave, attendance, holiday, weekly off, absent.
+- Base salary = round(S x (D - N) / D); loss of pay = round(S x U / D), with U counted in halves. No rounded daily rate is ever multiplied.
+- Rule engine: 7 built-in metrics plus store-defined manual metrics; FIXED, PER_UNIT_ABOVE, PERCENT_OF_BASE, PERCENT_OF_METRIC; caps; scope (all, designation, employee); effective months.
+- One payslip line per rule and per manual entry (the late-coming charge is its own line).
+- Manual entries: duplicates with the same idempotency key count once; voided entries and other months are ignored; adjustments supported.
+- Review flags (10) and one blocking flag, using only thresholds the store supplies. There are no built-in policy values.
 
-From this directory:
+## Notes on three rules the brief leaves open (confirm with the project owner)
+1. Attendance on a weekly off or holiday never creates unpaid time and never counts as a late mark.
+2. A half-day leave covers one half; the other half follows attendance (this applies to paid and unpaid leave alike).
+3. An attendance record without a check-out is counted as present provisionally and raised as a blocking flag.
 
-```sh
-npm install
-npm test
-```
-
-## Test files
-
-- `test/fixtures/golden-payroll.json`: full period inputs and expected results
-  for T1–T22, including each calendar day, attendance/leave classification,
-  rules, manual entries, exceptions, and lifecycle-boundary metadata.
-- `test/golden-payroll.test.ts`: runs engine-applicable golden cases through
-  `calculatePayroll` and checks totals and payslip-line reconciliation.
-- `test/payroll-lines.test.ts`: checks LOP, approved/pending/rejected
-  incentives, rule deductions, the worked example, shortfall and 31-day month.
-- `test/payroll-properties.test.ts`: §13 properties against the engine output.
-- `test/rounding.test.ts`: integer-paise half-up rounding contract.
-- `test/fixtures/golden-payroll.json.test.ts`: shared fixture catalogue shape.
-
-## Scope boundaries
-
-The payroll engine is a pure function: no database, network, persistence or
-finalization side effects.
-
-- T19's engine input contains one stored manual entry after two submissions
-  with the same idempotency key. The actual duplicate rejection belongs to the
-  API/persistence test suite.
-- T21 is a payroll lifecycle/API test, not a calculation test. The fixture
-  preserves its required HTTP 409 and next-month adjustment behavior; it is
-  explicitly marked for the lifecycle suite rather than being forced into the
-  pure calculation function.
-
-These boundaries preserve the architecture in the brief; they do not remove
-either scenario from the shared golden fixture file.
-
-## Money contract
-
-All monetary values use integer paise. Floating-point money arithmetic is not
-used. Each payslip line is rounded half-up to two decimal places exactly once.
-Totals are sums of the rounded lines.
-
-## Fixture policy
-
-November 2026 and the listed amounts/rules are scenario inputs from §7.4, not
-product defaults. Store policy values must never be invented or pre-filled.
+T21 (changes after finalization are rejected) is a database rule, covered by the schema tests, not an engine behaviour.
