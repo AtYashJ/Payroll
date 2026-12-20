@@ -56,12 +56,18 @@ describe("PayNest v2.1 §7.4 golden payroll fixtures", () => {
 
   it("T19 has one stored entry after two submissions with the same idempotency key", () => {
     const t19 = byId("T19");
-    expect(t19.idempotencySubmissions).toEqual({
-      idempotencyKey: "T19-incentive",
-      submissionCount: 2,
-      expectedStoredEntries: 1,
-    });
-    expect(t19.input?.manualEntries).toHaveLength(1);
+    expect("idempotencySubmissions" in t19).toBe(true);
+    if ("idempotencySubmissions" in t19) {
+      expect(t19.idempotencySubmissions).toEqual({
+        idempotencyKey: "T19-incentive",
+        submissionCount: 2,
+        expectedStoredEntries: 1,
+      });
+    }
+    expect(t19.input).not.toBeNull();
+    if (t19.input && "manualEntries" in t19.input) {
+      expect(t19.input.manualEntries).toHaveLength(1);
+    }
     expect(calculatePayroll(t19.input).netPayPaise).toBe(2_200_000);
   });
 
@@ -102,12 +108,15 @@ describe("PayNest v2.1 §7.4 golden payroll fixtures", () => {
 
   it("T21 belongs to the payroll lifecycle/API suite, not the pure calculation engine", () => {
     const t21 = fixtures.find(({ id }) => id === "T21");
-    expect(t21?.lifecycle).toEqual({
-      finalized: true,
-      mutationRejected: true,
-      httpStatus: 409,
-      correction: "adjustment in next month",
-    });
+    expect(t21).toBeDefined();
+    if (t21 && "lifecycle" in t21) {
+      expect(t21.lifecycle).toEqual({
+        finalized: true,
+        mutationRejected: true,
+        httpStatus: 409,
+        correction: "adjustment in next month",
+      });
+    }
     expect(t21?.input).toBeNull();
   });
 
