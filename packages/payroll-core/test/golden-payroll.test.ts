@@ -98,6 +98,8 @@ describe("PayNest v2.1 §7.4 golden payroll fixtures", () => {
     expect(calculatePayroll(input)).toEqual(calculatePayroll(input));
   });
 
+  it.todo("T19 — API/persistence test: a second submission with the same idempotency key is rejected and only one entry is stored");
+
   it("T21 belongs to the payroll lifecycle/API suite, not the pure calculation engine", () => {
     const t21 = fixtures.find(({ id }) => id === "T21");
     expect(t21?.lifecycle).toEqual({
@@ -108,4 +110,6 @@ describe("PayNest v2.1 §7.4 golden payroll fixtures", () => {
     });
     expect(t21?.input).toBeNull();
   });
+
+  it.todo("T21 — API/state-machine test: edits and recalculation after finalization return HTTP 409; corrections post as next-month adjustments");
 });
