@@ -9,17 +9,37 @@ describe("shared §7.4 golden fixture catalogue", () => {
     );
   });
 
-  it("stores all specified currency expectations as safe integer paise", () => {
+  it("provides a complete daily calendar for every engine fixture", () => {
     for (const fixture of fixtures) {
-      if ("expectedNetPaise" in fixture) {
-        expect(Number.isSafeInteger(fixture.expectedNetPaise)).toBe(true);
+      if (fixture.input === null) continue;
+      const { period, days } = fixture.input;
+      const expectedDays = new Date(Date.UTC(period.year, period.month, 0)).getUTCDate();
+      expect(days).toHaveLength(expectedDays);
+      expect(days[0].date).toBe(
+        `${period.year}-${String(period.month).padStart(2, "0")}-01`,
+      );
+      expect(days[days.length - 1].date).toBe(
+        `${period.year}-${String(period.month).padStart(2, "0")}-${String(expectedDays).padStart(2, "0")}`,
+      );
+    }
+  });
+
+  it("stores monetary expectations as safe integer paise", () => {
+    for (const fixture of fixtures) {
+      if (fixture.expected === null) continue;
+      expect(Number.isSafeInteger(fixture.expected.netPayPaise)).toBe(true);
+      if ("shortfallPaise" in fixture.expected) {
+        expect(Number.isSafeInteger(fixture.expected.shortfallPaise)).toBe(true);
       }
-      if ("expectedShortfallPaise" in fixture) {
-        expect(Number.isSafeInteger(fixture.expectedShortfallPaise)).toBe(true);
-      }
-      if ("expectedLopPaise" in fixture) {
-        expect(Number.isSafeInteger(fixture.expectedLopPaise)).toBe(true);
+      if ("lopPaise" in fixture.expected) {
+        expect(Number.isSafeInteger(fixture.expected.lopPaise)).toBe(true);
       }
     }
+  });
+
+  it("keeps lifecycle-only T21 outside the pure calculation input", () => {
+    const t21 = fixtures.find((fixture) => fixture.id === "T21");
+    expect(t21?.input).toBeNull();
+    expect(t21?.lifecycle?.httpStatus).toBe(409);
   });
 });
