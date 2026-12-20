@@ -3,8 +3,9 @@ import { describe, expect, it } from "vitest";
 /** Integer-paise ratio arithmetic with half-up rounding. */
 function roundHalfUp(numerator: bigint, denominator: bigint): bigint {
   if (denominator <= 0n) throw new RangeError("denominator must be positive");
-  return numerator / denominator +
-    (numerator % denominator) * 2n >= denominator ? 1n : 0n;
+  const quotient = numerator / denominator;
+  const remainder = numerator % denominator;
+  return quotient + (remainder * 2n >= denominator ? 1n : 0n);
 }
 
 describe("PayNest §7.2 salary formula", () => {
