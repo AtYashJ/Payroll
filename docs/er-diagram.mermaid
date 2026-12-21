@@ -1,0 +1,224 @@
+erDiagram
+  ORGANIZATION ||--o{ STORE : has
+  ORGANIZATION ||--o{ USER_ACCOUNT : has
+  STORE ||--o{ USER_ACCOUNT : "store manager and employees"
+  USER_ACCOUNT ||--o{ SESSION : opens
+  STORE ||--o{ STORE_SETTINGS : "versioned by month"
+  STORE ||--o{ EMPLOYEE : employs
+  USER_ACCOUNT ||--|| EMPLOYEE : "login of"
+  EMPLOYEE ||--o{ SALARY_STRUCTURE : "paid by"
+  STORE ||--o{ HOLIDAY : observes
+  EMPLOYEE ||--o{ ATTENDANCE_DAY : records
+  EMPLOYEE ||--o{ ATTENDANCE_CORRECTION : requests
+  STORE ||--o{ LEAVE_TYPE : defines
+  EMPLOYEE ||--o{ LEAVE_REQUEST : submits
+  LEAVE_TYPE ||--o{ LEAVE_REQUEST : "type of"
+  LEAVE_REQUEST ||--o{ LEAVE_DAY : "covers working days"
+  EMPLOYEE ||--o{ LEAVE_LEDGER : "balance entries"
+  LEAVE_TYPE ||--o{ LEAVE_LEDGER : "for type"
+  STORE ||--o{ PAY_RULE : configures
+  EMPLOYEE ||--o{ PAY_ENTRY : "manual entries"
+  STORE ||--o{ METRIC_DEFINITION : defines
+  EMPLOYEE ||--o{ EMPLOYEE_METRIC : "monthly inputs"
+  METRIC_DEFINITION ||--o{ EMPLOYEE_METRIC : "measured by"
+  STORE ||--o{ PAYROLL_RUN : "one per month"
+  STORE_SETTINGS ||--o{ PAYROLL_RUN : "version used"
+  PAYROLL_RUN ||--o{ PAYROLL_ITEM : contains
+  EMPLOYEE ||--o{ PAYROLL_ITEM : "paid in"
+  PAYROLL_ITEM ||--o{ PAYROLL_LINE : "broken into"
+  PAYROLL_ITEM ||--o| PAYSLIP : produces
+  PAYSLIP ||--o{ PAYSLIP_ISSUE : "questioned by"
+  PAYROLL_ITEM |o--o{ PAY_ENTRY : "corrected by adjustment"
+  PAY_ENTRY |o--o{ PAYSLIP_ISSUE : "resolved with"
+  USER_ACCOUNT ||--o{ AUDIT_LOG : performs
+
+  ORGANIZATION {
+    uuid id PK
+    text name
+  }
+  STORE {
+    uuid id PK
+    uuid organization_id FK
+    text name
+    text timezone "entered by head manager"
+    text status
+  }
+  USER_ACCOUNT {
+    uuid id PK
+    uuid organization_id FK
+    uuid store_id FK "null for head managers"
+    text role "head_manager, store_manager, employee"
+    text login_id
+    text password_hash
+  }
+  SESSION {
+    uuid id PK
+    uuid user_id FK
+    text token_hash
+    timestamptz expires_at
+  }
+  LOGIN_ATTEMPT {
+    bigint id PK
+    text login_id
+    boolean succeeded
+    timestamptz attempted_at
+  }
+  STORE_SETTINGS {
+    uuid id PK
+    uuid store_id FK
+    date effective_from
+    time shift_start "no defaults"
+    int grace_minutes
+    int payroll_day
+    numeric review_change_percent
+    timestamptz confirmed_per_section "five sections"
+  }
+  EMPLOYEE {
+    uuid id PK
+    uuid store_id FK
+    uuid user_id FK
+    text emp_code
+    text designation
+    date joining_date
+    date exit_date
+    smallint weekly_off_dow
+  }
+  SALARY_STRUCTURE {
+    uuid id PK
+    uuid employee_id FK
+    numeric monthly_salary
+    date effective_from "1st of a month"
+    date effective_to
+  }
+  HOLIDAY {
+    uuid id PK
+    uuid store_id FK
+    date holiday_date
+    text name
+  }
+  ATTENDANCE_DAY {
+    uuid id PK
+    uuid employee_id FK
+    date work_date "unique per employee"
+    timestamptz check_in_at
+    timestamptz check_out_at
+    int late_minutes
+    text day_status
+  }
+  ATTENDANCE_CORRECTION {
+    uuid id PK
+    uuid employee_id FK
+    date work_date
+    text status
+    uuid decided_by FK
+  }
+  LEAVE_TYPE {
+    uuid id PK
+    uuid store_id FK
+    text name
+    boolean is_paid
+    numeric yearly_quota
+  }
+  LEAVE_REQUEST {
+    uuid id PK
+    uuid employee_id FK
+    uuid leave_type_id FK
+    date start_date
+    date end_date
+    text status "decided by a manager"
+  }
+  LEAVE_DAY {
+    uuid id PK
+    uuid request_id FK
+    date leave_date
+    numeric fraction
+    boolean is_paid
+  }
+  LEAVE_LEDGER {
+    uuid id PK
+    uuid employee_id FK
+    uuid leave_type_id FK
+    int leave_year
+    text entry_type
+    numeric days "signed, append-only"
+  }
+  PAY_RULE {
+    uuid id PK
+    uuid store_id FK
+    text kind "incentive or deduction"
+    text metric
+    text calc_type
+    date effective_from
+  }
+  PAY_ENTRY {
+    uuid id PK
+    uuid employee_id FK
+    text kind
+    date period
+    numeric amount
+    text idempotency_key "unique per store"
+    uuid source_payroll_item_id FK
+  }
+  METRIC_DEFINITION {
+    uuid id PK
+    uuid store_id FK
+    text key
+    text label
+  }
+  EMPLOYEE_METRIC {
+    uuid id PK
+    uuid employee_id FK
+    date period
+    text metric_key FK
+    numeric value
+  }
+  PAYROLL_RUN {
+    uuid id PK
+    uuid store_id FK
+    date period "unique per store"
+    text status
+    uuid settings_id FK
+    timestamptz finalized_at
+  }
+  PAYROLL_ITEM {
+    uuid id PK
+    uuid run_id FK
+    uuid employee_id FK
+    numeric base_earned
+    numeric gross
+    numeric deductions_total
+    numeric net
+    text review_status
+    jsonb calc_snapshot
+  }
+  PAYROLL_LINE {
+    uuid id PK
+    uuid item_id FK
+    text line_type
+    text code
+    numeric amount
+    text source_type
+  }
+  PAYSLIP {
+    uuid id PK
+    uuid payroll_item_id FK
+    text payslip_no
+    jsonb snapshot
+    text content_hash
+  }
+  PAYSLIP_ISSUE {
+    uuid id PK
+    uuid payslip_id FK
+    uuid raised_by FK
+    text status
+    text resolution
+    uuid adjustment_entry_id FK
+  }
+  AUDIT_LOG {
+    bigint id PK
+    uuid store_id FK
+    uuid actor_id FK
+    text action
+    text entity
+    timestamptz at "append-only"
+  }

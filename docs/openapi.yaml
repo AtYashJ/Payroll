@@ -1,0 +1,2809 @@
+openapi: 3.0.3
+info:
+  title: PayNest API
+  version: 1.0.0
+  license:
+    name: Proprietary (student project)
+  description: |
+    Contract for the PayNest payroll system (version 1). Contract-first: the frontend develops against
+    a mock of this file, and the backend must match it.
+
+    **Conventions**
+    - Base path `/api/v1`. JSON only (CSV upload and PDF download excepted).
+    - Authentication: server-side session in an httpOnly cookie. Every request that changes data
+      also sends the `X-CSRF-Token` header returned by `GET /auth/me`.
+    - Money is an integer number of **paise** (`amountPaise`), never a decimal.
+    - Dates are `YYYY-MM-DD` in the store's time zone; a payroll month is `YYYY-MM`.
+    - Store access is checked on every call. An id that belongs to another store returns **404**, never 403,
+      so its existence is not revealed.
+    - Every operation lists the roles allowed to call it in `x-roles`
+      (`head_manager`, `store_manager`, `employee`). Employees only ever reach their own records.
+    - Store-policy values have no defaults: they are `null` until a head manager enters them.
+    - Changes to store settings, rules and leave types apply from the first day of the next month.
+    - Lists are paged with `limit` and `cursor`.
+servers:
+  - url: /api/v1
+security:
+  - cookieAuth: []
+tags:
+  - { name: Auth, description: 'Sign in, sessions and notices' }
+  - { name: Stores, description: 'Stores and manager accounts' }
+  - { name: Setup, description: 'Store policy values, holidays and leave types' }
+  - { name: Employees, description: 'Employee records and salaries' }
+  - { name: Attendance, description: 'Check-in, check-out and corrections' }
+  - { name: Leave, description: 'Leave requests, approvals and balances' }
+  - { name: Rules, description: 'Incentive and deduction rules, manual entries and metrics' }
+  - { name: Payroll, description: 'Monthly runs, the exception queue and finalization' }
+  - { name: Payslips, description: 'Payslips, PDF and employee-reported issues' }
+  - { name: Audit, description: 'Audit log and dashboards' }
+
+components:
+  securitySchemes:
+    cookieAuth:
+      type: apiKey
+      in: cookie
+      name: paynest_session
+
+  parameters:
+    StoreId:    { name: storeId,    in: path, required: true, schema: { type: string, format: uuid } }
+    EmployeeId: { name: employeeId, in: path, required: true, schema: { type: string, format: uuid } }
+    Id:         { name: id,         in: path, required: true, schema: { type: string, format: uuid } }
+    PeriodPath: { name: period,     in: path, required: true, schema: { $ref: '#/components/schemas/Period' } }
+    Section:    { name: section,    in: path, required: true, schema: { $ref: '#/components/schemas/SettingsSection' } }
+    DatePath:   { name: date,       in: path, required: true, schema: { type: string, format: date } }
+    ItemId:     { name: itemId,     in: path, required: true, schema: { type: string, format: uuid } }
+    Limit:      { name: limit,      in: query, schema: { type: integer, minimum: 1, maximum: 200, default: 50 } }
+    Cursor:     { name: cursor,     in: query, schema: { type: string } }
+    From:       { name: from,       in: query, schema: { type: string, format: date } }
+    To:         { name: to,         in: query, schema: { type: string, format: date } }
+    PeriodQuery:
+      name: period
+      in: query
+      schema: { $ref: '#/components/schemas/Period' }
+    IdempotencyKey:
+      name: Idempotency-Key
+      in: header
+      required: true
+      description: Unique per logical action. Repeating a request with the same key never creates a second record.
+      schema: { type: string, minLength: 8, maxLength: 100 }
+
+  responses:
+    ClientError: { description: 'Request refused. 400 malformed, 401 not signed in, 403 role not allowed, 404 not found or another store, 409 state conflict, 422 business rule failed, 429 too many attempts. Body is always the Error object.', content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+    Conflict:     { description: State conflict (for example a finalized payroll cannot be changed), content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+    Unprocessable: { description: Valid JSON but a business rule failed, content: { application/json: { schema: { $ref: '#/components/schemas/Error' } } } }
+
+  schemas:
+    Error:
+      type: object
+      required: [code, message]
+      properties:
+        code:
+          type: string
+          example: PAYROLL_FINALIZED
+        message: { type: string }
+        details: { type: object, additionalProperties: true }
+    Paise: { type: integer, minimum: 0, description: Amount in paise (1 rupee = 100 paise), example: 2000000 }
+    Period: { type: string, pattern: '^\d{4}-(0[1-9]|1[0-2])$', example: '2026-11' }
+    Role: { type: string, enum: [head_manager, store_manager, employee] }
+    Page:
+      type: object
+      properties:
+        nextCursor: { type: string, nullable: true }
+
+    # ---------------- auth ----------------
+    LoginRequest:
+      type: object
+      required: [loginId, password]
+      properties:
+        loginId: { type: string }
+        password: { type: string, format: password }
+    ChangePasswordRequest:
+      type: object
+      required: [currentPassword, newPassword]
+      properties:
+        currentPassword: { type: string, format: password }
+        newPassword: { type: string, format: password, minLength: 10 }
+    Me:
+      type: object
+      required: [id, role, name, mustChangePassword, csrfToken]
+      properties:
+        id: { type: string, format: uuid }
+        role: { $ref: '#/components/schemas/Role' }
+        name: { type: string }
+        organizationId: { type: string, format: uuid }
+        storeId: { type: string, format: uuid, nullable: true, description: Null for head managers }
+        employeeId: { type: string, format: uuid, nullable: true }
+        mustChangePassword: { type: boolean }
+        csrfToken: { type: string }
+        stores:
+          type: array
+          description: Stores this user may reach (all stores for a head manager, one otherwise)
+          items: { $ref: '#/components/schemas/StoreSummary' }
+    Notice:
+      type: object
+      description: In-app notice derived from current state (nothing is stored)
+      properties:
+        kind: { type: string, enum: [payslip_available, leave_decided, correction_decided, issue_resolved, exceptions_waiting, issues_waiting, approvals_waiting] }
+        message: { type: string }
+        link: { type: string }
+
+    # ---------------- stores and setup ----------------
+    StoreSummary:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+    Store:
+      allOf:
+        - $ref: '#/components/schemas/StoreSummary'
+        - type: object
+          properties:
+            organizationId: { type: string, format: uuid }
+            address: { type: string, nullable: true }
+            timezone: { type: string, example: Asia/Kolkata }
+            status: { type: string, enum: [active, inactive] }
+            storeManagerId: { type: string, format: uuid, nullable: true }
+    StoreCreate:
+      type: object
+      required: [name, timezone]
+      properties:
+        name: { type: string }
+        address: { type: string }
+        timezone: { type: string }
+    StoreUpdate:
+      type: object
+      properties:
+        name: { type: string }
+        address: { type: string }
+        timezone: { type: string }
+        status: { type: string, enum: [active, inactive] }
+    AccountCreate:
+      type: object
+      required: [name, loginId, temporaryPassword]
+      properties:
+        name: { type: string }
+        loginId: { type: string }
+        temporaryPassword: { type: string, format: password, minLength: 10, description: The person must change it at first login }
+
+    SettingsSection: { type: string, enum: [attendance, holidays, leave, rules, employees] }
+    Confirmation:
+      type: object
+      nullable: true
+      properties:
+        at: { type: string, format: date-time }
+        by: { type: string, format: uuid }
+    StoreSettings:
+      type: object
+      description: One version of the store's policy values. Every value is null until a head manager enters it.
+      properties:
+        id: { type: string, format: uuid }
+        effectiveFrom: { type: string, format: date, description: First day of a month }
+        shiftStart: { type: string, nullable: true, example: '09:00' }
+        graceMinutes: { type: integer, nullable: true, minimum: 0 }
+        fullDayMinMinutes: { type: integer, nullable: true, minimum: 1 }
+        halfDayMinMinutes: { type: integer, nullable: true, minimum: 1 }
+        correctionWindowDays: { type: integer, nullable: true, minimum: 0 }
+        weeklyOffDow: { type: integer, nullable: true, minimum: 0, maximum: 6, description: 0 = Sunday }
+        leaveYearStartMonth: { type: integer, nullable: true, minimum: 1, maximum: 12 }
+        backdatingLimitDays: { type: integer, nullable: true, minimum: 0 }
+        minStaffing: { type: integer, nullable: true, minimum: 0, description: Optional warning level when approving leave }
+        payrollDay: { type: integer, nullable: true, minimum: 1, maximum: 28 }
+        reviewChangePercent: { type: number, nullable: true, exclusiveMinimum: true, minimum: 0 }
+        manualEntryReviewAmountPaise: { type: integer, nullable: true, minimum: 0 }
+        deductionCapPercent: { type: number, nullable: true, minimum: 0, maximum: 100 }
+        confirmations:
+          type: object
+          properties:
+            attendance: { $ref: '#/components/schemas/Confirmation' }
+            holidays:   { $ref: '#/components/schemas/Confirmation' }
+            leave:      { $ref: '#/components/schemas/Confirmation' }
+            rules:      { $ref: '#/components/schemas/Confirmation' }
+            employees:  { $ref: '#/components/schemas/Confirmation' }
+    SettingsUpdate:
+      type: object
+      description: Any subset of the values in StoreSettings. Creates a new version effective from the first day of next month, or the current version if none exists yet.
+      properties:
+        shiftStart: { type: string }
+        graceMinutes: { type: integer, minimum: 0 }
+        fullDayMinMinutes: { type: integer, minimum: 1 }
+        halfDayMinMinutes: { type: integer, minimum: 1 }
+        correctionWindowDays: { type: integer, minimum: 0 }
+        weeklyOffDow: { type: integer, minimum: 0, maximum: 6 }
+        leaveYearStartMonth: { type: integer, minimum: 1, maximum: 12 }
+        backdatingLimitDays: { type: integer, minimum: 0 }
+        minStaffing: { type: integer, minimum: 0, nullable: true }
+        payrollDay: { type: integer, minimum: 1, maximum: 28 }
+        reviewChangePercent: { type: number, minimum: 0 }
+        manualEntryReviewAmountPaise: { type: integer, minimum: 0, nullable: true }
+        deductionCapPercent: { type: number, minimum: 0, maximum: 100, nullable: true }
+    SetupStatus:
+      type: object
+      properties:
+        payrollUnlocked: { type: boolean }
+        sections:
+          type: object
+          additionalProperties:
+            type: object
+            properties:
+              confirmed: { type: boolean }
+              confirmableBy: { $ref: '#/components/schemas/Role' }
+              missing: { type: array, items: { type: string }, description: Values still empty }
+    Holiday:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        date: { type: string, format: date }
+        name: { type: string }
+    HolidayCreate:
+      type: object
+      required: [date, name]
+      properties:
+        date: { type: string, format: date }
+        name: { type: string }
+    LeaveType:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        name: { type: string }
+        isPaid: { type: boolean }
+        yearlyQuota: { type: number, minimum: 0 }
+        halfDayAllowed: { type: boolean }
+        carryForwardLimit: { type: number, minimum: 0 }
+        effectiveFrom: { type: string, format: date }
+        status: { type: string, enum: [active, inactive] }
+    LeaveTypeCreate:
+      type: object
+      required: [name, isPaid, yearlyQuota, halfDayAllowed, carryForwardLimit]
+      properties:
+        name: { type: string }
+        isPaid: { type: boolean }
+        yearlyQuota: { type: number, minimum: 0 }
+        halfDayAllowed: { type: boolean }
+        carryForwardLimit: { type: number, minimum: 0 }
+
+    # ---------------- employees ----------------
+    Employee:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        userId: { type: string, format: uuid }
+        storeId: { type: string, format: uuid }
+        empCode: { type: string }
+        fullName: { type: string }
+        phone: { type: string, nullable: true }
+        designation: { type: string }
+        joiningDate: { type: string, format: date }
+        exitDate: { type: string, format: date, nullable: true }
+        weeklyOffDow: { type: integer, minimum: 0, maximum: 6 }
+        status: { type: string, enum: [active, inactive] }
+        currentMonthlySalaryPaise: { type: integer, nullable: true, description: Visible to managers only }
+    EmployeeCreate:
+      type: object
+      required: [empCode, fullName, designation, joiningDate, weeklyOffDow, loginId, temporaryPassword, monthlySalaryPaise]
+      properties:
+        empCode: { type: string }
+        fullName: { type: string }
+        phone: { type: string }
+        designation: { type: string }
+        joiningDate: { type: string, format: date }
+        weeklyOffDow: { type: integer, minimum: 0, maximum: 6 }
+        loginId: { type: string }
+        temporaryPassword: { type: string, format: password, minLength: 10 }
+        monthlySalaryPaise: { $ref: '#/components/schemas/Paise' }
+        salaryEffectiveFrom: { type: string, format: date, description: First day of a month. Defaults to the joining month. }
+    EmployeeUpdate:
+      type: object
+      properties:
+        fullName: { type: string }
+        phone: { type: string }
+        designation: { type: string }
+        exitDate: { type: string, format: date, nullable: true }
+        weeklyOffDow: { type: integer, minimum: 0, maximum: 6 }
+        status: { type: string, enum: [active, inactive] }
+    SalaryStructure:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        monthlySalaryPaise: { $ref: '#/components/schemas/Paise' }
+        effectiveFrom: { type: string, format: date }
+        effectiveTo: { type: string, format: date, nullable: true }
+        setBy: { type: string, format: uuid }
+    SalaryCreate:
+      type: object
+      required: [monthlySalaryPaise, effectiveFrom]
+      properties:
+        monthlySalaryPaise: { $ref: '#/components/schemas/Paise' }
+        effectiveFrom: { type: string, format: date, description: Must be the first day of a month }
+    ImportResult:
+      type: object
+      properties:
+        created: { type: integer }
+        rejected:
+          type: array
+          items:
+            type: object
+            properties:
+              row: { type: integer }
+              reason: { type: string }
+
+    # ---------------- attendance ----------------
+    AttendanceDay:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        employeeId: { type: string, format: uuid }
+        date: { type: string, format: date }
+        checkInAt: { type: string, format: date-time }
+        checkOutAt: { type: string, format: date-time, nullable: true }
+        lateMinutes: { type: integer, minimum: 0 }
+        workedMinutes: { type: integer, nullable: true }
+        status: { type: string, enum: [present, half_day, short, incomplete] }
+        source: { type: string, enum: [self, correction, manager_entry] }
+    TodayAttendance:
+      type: object
+      description: What the employee home screen shows
+      properties:
+        date: { type: string, format: date }
+        inTime: { type: string, format: date-time, nullable: true }
+        outTime: { type: string, format: date-time, nullable: true }
+        lateMinutes: { type: integer }
+        onApprovedLeave: { type: boolean }
+    CorrectionCreate:
+      type: object
+      required: [date, proposedCheckInAt, reason]
+      properties:
+        date: { type: string, format: date }
+        proposedCheckInAt: { type: string, format: date-time }
+        proposedCheckOutAt: { type: string, format: date-time, nullable: true }
+        reason: { type: string }
+    Correction:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        employeeId: { type: string, format: uuid }
+        date: { type: string, format: date }
+        proposedCheckInAt: { type: string, format: date-time }
+        proposedCheckOutAt: { type: string, format: date-time, nullable: true }
+        reason: { type: string }
+        status: { type: string, enum: [pending, approved, rejected] }
+        decidedBy: { type: string, format: uuid, nullable: true }
+        decisionNote: { type: string, nullable: true }
+    Decision:
+      type: object
+      required: [decision]
+      properties:
+        decision: { type: string, enum: [approve, reject] }
+        note: { type: string }
+    AttendanceEdit:
+      type: object
+      required: [checkInAt, reason]
+      properties:
+        checkInAt: { type: string, format: date-time }
+        checkOutAt: { type: string, format: date-time, nullable: true }
+        reason: { type: string }
+
+    # ---------------- leave ----------------
+    LeaveRequestCreate:
+      type: object
+      required: [leaveTypeId, startDate, endDate, reason]
+      properties:
+        leaveTypeId: { type: string, format: uuid }
+        startDate: { type: string, format: date }
+        endDate: { type: string, format: date }
+        halfDay: { type: boolean, default: false, description: Only when startDate equals endDate }
+        reason: { type: string }
+    LeaveRequest:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        employeeId: { type: string, format: uuid }
+        leaveTypeId: { type: string, format: uuid }
+        startDate: { type: string, format: date }
+        endDate: { type: string, format: date }
+        halfDay: { type: boolean }
+        reason: { type: string }
+        status: { type: string, enum: [pending, approved, rejected, cancelled] }
+        workingDays: { type: number, description: Working days covered (weekly offs and holidays excluded) }
+        requestedAt: { type: string, format: date-time }
+        decidedBy: { type: string, format: uuid, nullable: true }
+        decisionNote: { type: string, nullable: true }
+    LeaveRequestDetail:
+      allOf:
+        - $ref: '#/components/schemas/LeaveRequest'
+        - type: object
+          properties:
+            balanceBefore: { type: number, description: Paid balance of this leave type before the request }
+            paidDays: { type: number, description: Days that would be paid at the current balance }
+            unpaidExcessDays: { type: number, description: Days that would convert to unpaid }
+            othersOnLeave:
+              type: array
+              description: Who else is on approved leave on any of these days
+              items:
+                type: object
+                properties:
+                  date: { type: string, format: date }
+                  employeeId: { type: string, format: uuid }
+                  name: { type: string }
+            staffingWarning:
+              type: object
+              nullable: true
+              description: Present only when the store set a minimum staffing level and approving would go below it
+              properties:
+                date: { type: string, format: date }
+                minStaffing: { type: integer }
+                staffAfterApproval: { type: integer }
+    LeaveDecision:
+      type: object
+      required: [decision]
+      properties:
+        decision: { type: string, enum: [approve, reject] }
+        note: { type: string }
+    LeaveBalance:
+      type: object
+      properties:
+        employeeId: { type: string, format: uuid }
+        leaveTypeId: { type: string, format: uuid }
+        leaveYear: { type: integer }
+        allocated: { type: number }
+        used: { type: number }
+        balance: { type: number }
+    LedgerEntryCreate:
+      type: object
+      required: [employeeId, leaveTypeId, leaveYear, entryType, days, note]
+      properties:
+        employeeId: { type: string, format: uuid }
+        leaveTypeId: { type: string, format: uuid }
+        leaveYear: { type: integer }
+        entryType: { type: string, enum: [allocation, adjustment, carry_forward] }
+        days: { type: number, description: 'Signed, not zero' }
+        note: { type: string }
+
+    # ---------------- rules and inputs ----------------
+    RuleScope:
+      type: object
+      required: [type]
+      properties:
+        type: { type: string, enum: [all, designation, employee] }
+        designation: { type: string }
+        employeeId: { type: string, format: uuid }
+    PayRuleCreate:
+      type: object
+      required: [kind, name, scope, metric, operator, threshold, calcType, priority, effectiveFrom]
+      properties:
+        kind: { type: string, enum: [incentive, deduction] }
+        name: { type: string }
+        scope: { $ref: '#/components/schemas/RuleScope' }
+        metric:
+          type: string
+          description: absent_days, unpaid_leave_days, late_marks, late_minutes, half_days, present_days, attendance_percent, or a store-defined metric key
+        operator: { type: string, enum: ['=', '<>', '<', '<=', '>', '>='] }
+        threshold: { type: number }
+        calcType: { type: string, enum: [fixed, per_unit_above, percent_of_base, percent_of_metric] }
+        amountPaise: { type: integer, nullable: true, description: For fixed and per_unit_above }
+        percent: { type: number, nullable: true, description: For percent_of_base and percent_of_metric }
+        capPaise: { type: integer, nullable: true }
+        priority: { type: integer }
+        lineCode: { type: string, description: 'Payslip line code, for example late_coming' }
+        effectiveFrom: { type: string, format: date, description: First day of a month }
+        effectiveTo: { type: string, format: date, nullable: true, description: 'First day of a month, exclusive' }
+    PayRule:
+      allOf:
+        - $ref: '#/components/schemas/PayRuleCreate'
+        - type: object
+          properties:
+            id: { type: string, format: uuid }
+            status: { type: string, enum: [active, inactive] }
+    PayEntryCreate:
+      type: object
+      required: [employeeId, kind, period, amountPaise, reason]
+      properties:
+        employeeId: { type: string, format: uuid }
+        kind: { type: string, enum: [incentive, deduction] }
+        period: { $ref: '#/components/schemas/Period' }
+        amountPaise: { type: integer, minimum: 1 }
+        reason: { type: string }
+    PayEntry:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        employeeId: { type: string, format: uuid }
+        kind: { type: string, enum: [incentive, deduction, adjustment_add, adjustment_deduct] }
+        period: { $ref: '#/components/schemas/Period' }
+        amountPaise: { type: integer }
+        reason: { type: string }
+        status: { type: string, enum: [active, inactive], description: inactive means voided }
+        sourcePayrollItemId: { type: string, format: uuid, nullable: true }
+        createdBy: { type: string, format: uuid }
+    MetricDefinition:
+      type: object
+      required: [key, label]
+      properties:
+        id: { type: string, format: uuid }
+        key: { type: string, pattern: '^[a-z][a-z0-9_]*$' }
+        label: { type: string }
+        unit: { type: string, nullable: true }
+    MetricValues:
+      type: object
+      required: [values]
+      properties:
+        values:
+          type: array
+          items:
+            type: object
+            required: [employeeId, metricKey, value]
+            properties:
+              employeeId: { type: string, format: uuid }
+              metricKey: { type: string }
+              value: { type: number }
+
+    # ---------------- payroll ----------------
+    PayrollRun:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        period: { $ref: '#/components/schemas/Period' }
+        status: { type: string, enum: [scheduled, calculated, needs_attention, finalized] }
+        isHeld: { type: boolean }
+        settingsId: { type: string, format: uuid, nullable: true }
+        engineVersion: { type: string, nullable: true }
+        calculatedAt: { type: string, format: date-time, nullable: true }
+        finalizedAt: { type: string, format: date-time, nullable: true }
+        finalizedMode: { type: string, enum: [auto, head_manager], nullable: true }
+        counts:
+          type: object
+          properties:
+            employees: { type: integer }
+            cleared: { type: integer }
+            flagged: { type: integer }
+            acknowledged: { type: integer }
+            blocking: { type: integer }
+            awaitingHeadManager: { type: integer }
+        totals:
+          type: object
+          properties:
+            grossPaise: { type: integer }
+            deductionsPaise: { type: integer }
+            netPaise: { type: integer }
+        blockingItems:
+          type: array
+          description: What still prevents finalization
+          items:
+            type: object
+            properties:
+              kind: { type: string, enum: [pending_leave, pending_correction, incomplete_attendance, no_salary, setup_incomplete, month_not_ended, flagged_open, head_manager_approval] }
+              count: { type: integer }
+    PayrollLine:
+      type: object
+      properties:
+        lineType: { type: string, enum: [earning, deduction] }
+        code: { type: string }
+        description: { type: string }
+        amountPaise: { type: integer }
+        sourceType: { type: string, enum: [system, rule, entry, leave, adjustment] }
+        sourceId: { type: string, format: uuid, nullable: true }
+        detail: { type: object, additionalProperties: true }
+    Flag:
+      type: object
+      properties:
+        code: { type: string, enum: [absent_without_leave, no_attendance, net_floored, change_vs_last_month, salary_changed, joiner_or_leaver, deduction_cap_breach, rule_first_time, manual_entry_above_limit, missing_metric, incomplete_attendance] }
+        blocking: { type: boolean }
+        message: { type: string }
+        detail: { type: object, additionalProperties: true }
+    PayrollItem:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        employeeId: { type: string, format: uuid }
+        employeeName: { type: string }
+        monthlySalaryPaise: { type: integer }
+        daysInMonth: { type: integer }
+        daysNotEmployed: { type: number }
+        unpaidDays: { type: number }
+        paidLeaveDays: { type: number }
+        lateMarks: { type: integer }
+        lateMinutes: { type: integer }
+        baseEarnedPaise: { type: integer }
+        incentivesTotalPaise: { type: integer }
+        grossPaise: { type: integer }
+        deductionsTotalPaise: { type: integer }
+        netPaise: { type: integer }
+        shortfallPaise: { type: integer }
+        reviewStatus: { type: string, enum: [cleared, flagged, acknowledged] }
+        approvalRequired: { type: boolean, description: True for a store manager's own payroll }
+        approvedBy: { type: string, format: uuid, nullable: true }
+    PayrollItemDetail:
+      allOf:
+        - $ref: '#/components/schemas/PayrollItem'
+        - type: object
+          properties:
+            flags: { type: array, items: { $ref: '#/components/schemas/Flag' } }
+            lines: { type: array, items: { $ref: '#/components/schemas/PayrollLine' } }
+            previousNetPaise: { type: integer, nullable: true }
+    Acknowledge:
+      type: object
+      properties:
+        note: { type: string }
+    PayrollRunCreate:
+      type: object
+      required: [period]
+      properties:
+        period: { $ref: '#/components/schemas/Period' }
+
+    # ---------------- payslips ----------------
+    Payslip:
+      type: object
+      properties:
+        id: { type: string, format: uuid }
+        payslipNo: { type: string, example: 'A-2026-11-0001' }
+        period: { $ref: '#/components/schemas/Period' }
+        employeeId: { type: string, format: uuid }
+        employeeName: { type: string }
+        netPaise: { type: integer }
+        generatedAt: { type: string, format: date-time }
+    PayslipDetail:
+      allOf:
+        - $ref: '#/components/schemas/Payslip'
+        - type: object
+          properties:
+            contentHash: { type: string }
+            snapshot:
+              type: object
+              description: Everything shown on the payslip, frozen at finalization
+              additionalProperties: true
+            openIssue: { $ref: '#/components/schemas/PayslipIssue' }
+    IssueCreate:
+      type: object
+      required: [message]
+      properties:
+        message: { type: string, maxLength: 2000 }
+    PayslipIssue:
+      type: object
+      nullable: true
+      properties:
+        id: { type: string, format: uuid }
+        payslipId: { type: string, format: uuid }
+        raisedBy: { type: string, format: uuid }
+        message: { type: string }
+        status: { type: string, enum: [open, in_review, resolved] }
+        resolution: { type: string, enum: [no_change, adjustment], nullable: true }
+        resolutionNote: { type: string, nullable: true }
+        adjustmentEntryId: { type: string, format: uuid, nullable: true }
+        raisedAt: { type: string, format: date-time }
+    IssueResolve:
+      type: object
+      required: [resolution, note]
+      properties:
+        resolution: { type: string, enum: [no_change, adjustment] }
+        note: { type: string }
+        adjustment:
+          type: object
+          description: Required when resolution is adjustment. Posted as a line in the next month's payroll.
+          properties:
+            direction: { type: string, enum: [add, deduct] }
+            amountPaise: { type: integer, minimum: 1 }
+
+    # ---------------- audit and dashboard ----------------
+    AuditEntry:
+      type: object
+      properties:
+        id: { type: integer }
+        at: { type: string, format: date-time }
+        actorId: { type: string, format: uuid, nullable: true }
+        actorRole: { type: string, nullable: true }
+        action: { type: string, example: payroll.finalize }
+        entity: { type: string }
+        entityId: { type: string, format: uuid, nullable: true }
+        detail: { type: object, additionalProperties: true }
+    DashboardSummary:
+      type: object
+      properties:
+        scope: { type: string, enum: [employee, store, organization] }
+        employee:
+          type: object
+          nullable: true
+          properties:
+            today: { $ref: '#/components/schemas/TodayAttendance' }
+            leaveBalances: { type: array, items: { $ref: '#/components/schemas/LeaveBalance' } }
+            latestPayslip: { $ref: '#/components/schemas/Payslip' }
+        store:
+          type: object
+          nullable: true
+          properties:
+            storeId: { type: string, format: uuid }
+            employees: { type: integer }
+            pendingLeave: { type: integer }
+            pendingCorrections: { type: integer }
+            openExceptions: { type: integer }
+            openIssues: { type: integer }
+            currentRunStatus: { type: string, nullable: true }
+        organization:
+          type: object
+          nullable: true
+          properties:
+            stores: { type: integer }
+            employees: { type: integer }
+            awaitingMyApproval: { type: integer }
+            runsNeedingAttention: { type: integer }
+
+paths:
+  /auth/login:
+    post:
+      operationId: postAuthLogin
+      tags:
+      - Auth
+      summary: Sign in
+      x-roles:
+      - public
+      description: Locks the account for 15 minutes after 5 failed attempts. Sets the session cookie.
+      security: []
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LoginRequest'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Me'
+        4XX:
+          $ref: '#/components/responses/ClientError'
+  /auth/logout:
+    post:
+      operationId: postAuthLogout
+      tags:
+      - Auth
+      summary: Sign out
+      x-roles:
+      - head_manager
+      - store_manager
+      - employee
+      responses:
+        '204':
+          description: Done
+        4XX:
+          $ref: '#/components/responses/ClientError'
+  /auth/change-password:
+    post:
+      operationId: postAuthChangePassword
+      tags:
+      - Auth
+      summary: Change own password
+      x-roles:
+      - head_manager
+      - store_manager
+      - employee
+      description: Required at first login. Revokes all other sessions.
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/ChangePasswordRequest'
+      responses:
+        '204':
+          description: Done
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        4XX:
+          $ref: '#/components/responses/ClientError'
+  /auth/me:
+    get:
+      operationId: getAuthMe
+      tags:
+      - Auth
+      summary: Who am I, and which stores can I reach
+      x-roles:
+      - head_manager
+      - store_manager
+      - employee
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Me'
+        4XX:
+          $ref: '#/components/responses/ClientError'
+  /me/notices:
+    get:
+      operationId: getMeNotices
+      tags:
+      - Auth
+      summary: In-app notices for the signed-in user
+      x-roles:
+      - head_manager
+      - store_manager
+      - employee
+      description: Derived from current state (for example a new payslip, or exceptions waiting). Nothing is stored.
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Notice'
+        4XX:
+          $ref: '#/components/responses/ClientError'
+  /stores:
+    get:
+      operationId: getStores
+      tags:
+      - Stores
+      summary: List stores of the organization
+      x-roles:
+      - head_manager
+      parameters:
+      - &id002
+        $ref: '#/components/parameters/Limit'
+      - &id003
+        $ref: '#/components/parameters/Cursor'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/Page'
+                - type: object
+                  properties:
+                    items:
+                      type: array
+                      items:
+                        $ref: '#/components/schemas/Store'
+        4XX:
+          $ref: '#/components/responses/ClientError'
+    post:
+      operationId: postStores
+      tags:
+      - Stores
+      summary: Create a store
+      x-roles:
+      - head_manager
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StoreCreate'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Store'
+        4XX:
+          $ref: '#/components/responses/ClientError'
+  /stores/{storeId}:
+    get:
+      operationId: getStoresByStoreId
+      tags:
+      - Stores
+      summary: Get a store
+      x-roles:
+      - head_manager
+      - store_manager
+      - employee
+      parameters:
+      - &id001
+        $ref: '#/components/parameters/StoreId'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Store'
+        4XX:
+          $ref: '#/components/responses/ClientError'
+    patch:
+      operationId: patchStoresByStoreId
+      tags:
+      - Stores
+      summary: Update or deactivate a store
+      x-roles:
+      - head_manager
+      parameters:
+      - *id001
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/StoreUpdate'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Store'
+        4XX:
+          $ref: '#/components/responses/ClientError'
+  /stores/{storeId}/manager:
+    post:
+      operationId: postStoresByStoreIdManager
+      tags:
+      - Stores
+      summary: Create the store manager of a store
+      x-roles:
+      - head_manager
+      description: A store manager is also a paid employee, so the same details as an employee are required, including the
+        salary. A store has exactly one active store manager.
+      parameters:
+      - *id001
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmployeeCreate'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Employee'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        4XX:
+          $ref: '#/components/responses/ClientError'
+  /head-managers:
+    post:
+      operationId: postHeadManagers
+      tags:
+      - Stores
+      summary: Create another head manager
+      x-roles:
+      - head_manager
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AccountCreate'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  id:
+                    type: string
+                    format: uuid
+        '409':
+          $ref: '#/components/responses/Conflict'
+        4XX:
+          $ref: '#/components/responses/ClientError'
+  /stores/{storeId}/settings:
+    get:
+      operationId: getStoresByStoreIdSettings
+      tags:
+      - Setup
+      summary: Current settings and earlier versions
+      x-roles:
+      - head_manager
+      - store_manager
+      parameters:
+      - *id001
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: object
+                properties:
+                  current:
+                    $ref: '#/components/schemas/StoreSettings'
+                  versions:
+                    type: array
+                    items:
+                      $ref: '#/components/schemas/StoreSettings'
+        4XX:
+          $ref: '#/components/responses/ClientError'
+    put:
+      operationId: putStoresByStoreIdSettings
+      tags:
+      - Setup
+      summary: Enter or change policy values
+      x-roles:
+      - head_manager
+      description: Before the first payroll the current version is edited. Afterwards a new version is created that applies
+        from the first day of next month. Nothing is ever pre-filled.
+      parameters:
+      - *id001
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SettingsUpdate'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StoreSettings'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        4XX:
+          $ref: '#/components/responses/ClientError'
+  /stores/{storeId}/setup-status:
+    get:
+      operationId: getStoresByStoreIdSetupStatus
+      tags:
+      - Setup
+      summary: Which setup sections are complete
+      x-roles:
+      - head_manager
+      - store_manager
+      parameters:
+      - *id001
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SetupStatus'
+        4XX:
+          $ref: '#/components/responses/ClientError'
+  /stores/{storeId}/settings/{section}/confirm:
+    post:
+      operationId: postStoresByStoreIdSettingsBySectionConfirm
+      tags:
+      - Setup
+      summary: Confirm a setup section
+      x-roles:
+      - head_manager
+      - store_manager
+      description: Head managers confirm attendance, holidays, leave and rules; the store manager confirms employees. Refused
+        while a value in the section is still empty. Payroll stays locked until all five are confirmed.
+      parameters:
+      - *id001
+      - $ref: '#/components/parameters/Section'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/StoreSettings'
+        '403':
+          $ref: '#/components/responses/ClientError'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        4XX:
+          $ref: '#/components/responses/ClientError'
+  /stores/{storeId}/holidays:
+    get:
+      operationId: getStoresByStoreIdHolidays
+      tags:
+      - Setup
+      summary: List holidays
+      x-roles:
+      - head_manager
+      - store_manager
+      - employee
+      parameters:
+      - *id001
+      - name: year
+        in: query
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/Holiday'
+        4XX:
+          $ref: '#/components/responses/ClientError'
+    post:
+      operationId: postStoresByStoreIdHolidays
+      tags:
+      - Setup
+      summary: Add a holiday
+      x-roles:
+      - head_manager
+      parameters:
+      - *id001
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/HolidayCreate'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Holiday'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        4XX:
+          $ref: '#/components/responses/ClientError'
+  /stores/{storeId}/holidays/{id}:
+    delete:
+      operationId: deleteStoresByStoreIdHolidaysById
+      tags:
+      - Setup
+      summary: Remove a holiday
+      x-roles:
+      - head_manager
+      parameters:
+      - *id001
+      - $ref: '#/components/parameters/Id'
+      responses:
+        '204':
+          description: Done
+        '409':
+          $ref: '#/components/responses/Conflict'
+        4XX:
+          $ref: '#/components/responses/ClientError'
+  /stores/{storeId}/leave-types:
+    get:
+      operationId: getStoresByStoreIdLeaveTypes
+      tags:
+      - Setup
+      summary: List leave types
+      x-roles:
+      - head_manager
+      - store_manager
+      - employee
+      parameters:
+      - *id001
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/LeaveType'
+        4XX:
+          $ref: '#/components/responses/ClientError'
+    post:
+      operationId: postStoresByStoreIdLeaveTypes
+      tags:
+      - Setup
+      summary: Create a leave type
+      x-roles:
+      - head_manager
+      parameters:
+      - *id001
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LeaveTypeCreate'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LeaveType'
+        4XX:
+          $ref: '#/components/responses/ClientError'
+  /stores/{storeId}/leave-types/{id}:
+    patch:
+      operationId: patchStoresByStoreIdLeaveTypesById
+      tags:
+      - Setup
+      summary: Change a leave type (applies from next month)
+      x-roles:
+      - head_manager
+      parameters:
+      - *id001
+      - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LeaveTypeCreate'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LeaveType'
+        4XX:
+          $ref: '#/components/responses/ClientError'
+  /stores/{storeId}/employees:
+    get:
+      operationId: getStoresByStoreIdEmployees
+      tags:
+      - Employees
+      summary: List employees
+      x-roles:
+      - head_manager
+      - store_manager
+      parameters:
+      - *id001
+      - *id002
+      - *id003
+      - name: status
+        in: query
+        schema:
+          type: string
+          enum:
+          - active
+          - inactive
+      - name: q
+        in: query
+        schema:
+          type: string
+        description: Search by name or code
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/Page'
+                - type: object
+                  properties:
+                    items:
+                      type: array
+                      items:
+                        $ref: '#/components/schemas/Employee'
+        4XX:
+          $ref: '#/components/responses/ClientError'
+    post:
+      operationId: postStoresByStoreIdEmployees
+      tags:
+      - Employees
+      summary: Add an employee with a first salary
+      x-roles:
+      - head_manager
+      - store_manager
+      parameters:
+      - *id001
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmployeeCreate'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Employee'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        4XX:
+          $ref: '#/components/responses/ClientError'
+  /stores/{storeId}/employees/import:
+    post:
+      operationId: postStoresByStoreIdEmployeesImport
+      tags:
+      - Employees
+      summary: Add many employees from a CSV file
+      x-roles:
+      - head_manager
+      - store_manager
+      description: Rows that fail validation are reported and skipped; valid rows are created.
+      parameters:
+      - *id001
+      requestBody:
+        required: true
+        content:
+          multipart/form-data:
+            schema:
+              type: object
+              properties:
+                file:
+                  type: string
+                  format: binary
+                  description: CSV file
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/ImportResult'
+        4XX:
+          $ref: '#/components/responses/ClientError'
+  /stores/{storeId}/employees/{employeeId}:
+    get:
+      operationId: getStoresByStoreIdEmployeesByEmployeeId
+      tags:
+      - Employees
+      summary: Get an employee
+      x-roles:
+      - head_manager
+      - store_manager
+      - employee
+      description: An employee can only read their own record. Salary is returned to managers only.
+      parameters:
+      - *id001
+      - $ref: '#/components/parameters/EmployeeId'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Employee'
+        4XX:
+          $ref: '#/components/responses/ClientError'
+    patch:
+      operationId: patchStoresByStoreIdEmployeesByEmployeeId
+      tags:
+      - Employees
+      summary: Update an employee
+      x-roles:
+      - head_manager
+      - store_manager
+      parameters:
+      - *id001
+      - $ref: '#/components/parameters/EmployeeId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/EmployeeUpdate'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Employee'
+        4XX:
+          $ref: '#/components/responses/ClientError'
+  /stores/{storeId}/employees/{employeeId}/reset-password:
+    post:
+      operationId: postStoresByStoreIdEmployeesByEmployeeIdResetPassword
+      tags:
+      - Employees
+      summary: Set a new temporary password
+      x-roles:
+      - head_manager
+      - store_manager
+      parameters:
+      - *id001
+      - $ref: '#/components/parameters/EmployeeId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              type: object
+              required:
+              - temporaryPassword
+              properties:
+                temporaryPassword:
+                  type: string
+                  format: password
+                  minLength: 10
+      responses:
+        '204':
+          description: Done
+        4XX:
+          $ref: '#/components/responses/ClientError'
+  /stores/{storeId}/employees/{employeeId}/salary-structures:
+    get:
+      operationId: getStoresByStoreIdEmployeesByEmployeeIdSalaryStructures
+      tags:
+      - Employees
+      summary: Salary history
+      x-roles:
+      - head_manager
+      - store_manager
+      description: A store manager's own salary history is visible to head managers only.
+      parameters:
+      - *id001
+      - $ref: '#/components/parameters/EmployeeId'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/SalaryStructure'
+        4XX:
+          $ref: '#/components/responses/ClientError'
+    post:
+      operationId: postStoresByStoreIdEmployeesByEmployeeIdSalaryStructures
+      tags:
+      - Employees
+      summary: Set a salary from the first day of a month
+      x-roles:
+      - head_manager
+      - store_manager
+      description: Only a head manager may set a store manager's salary.
+      parameters:
+      - *id001
+      - $ref: '#/components/parameters/EmployeeId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/SalaryCreate'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/SalaryStructure'
+        '403':
+          $ref: '#/components/responses/ClientError'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        4XX:
+          $ref: '#/components/responses/ClientError'
+  /stores/{storeId}/attendance/check-in:
+    post:
+      operationId: postStoresByStoreIdAttendanceCheckIn
+      tags:
+      - Attendance
+      summary: Check in for today
+      x-roles:
+      - store_manager
+      - employee
+      description: Server time is used. One record per day, and never backdated.
+      parameters:
+      - *id001
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AttendanceDay'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        4XX:
+          $ref: '#/components/responses/ClientError'
+  /stores/{storeId}/attendance/check-out:
+    post:
+      operationId: postStoresByStoreIdAttendanceCheckOut
+      tags:
+      - Attendance
+      summary: Check out for today
+      x-roles:
+      - store_manager
+      - employee
+      parameters:
+      - *id001
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AttendanceDay'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        4XX:
+          $ref: '#/components/responses/ClientError'
+  /stores/{storeId}/attendance/today:
+    get:
+      operationId: getStoresByStoreIdAttendanceToday
+      tags:
+      - Attendance
+      summary: Today's in-time and out-time
+      x-roles:
+      - store_manager
+      - employee
+      parameters:
+      - *id001
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/TodayAttendance'
+        4XX:
+          $ref: '#/components/responses/ClientError'
+  /stores/{storeId}/attendance:
+    get:
+      operationId: getStoresByStoreIdAttendance
+      tags:
+      - Attendance
+      summary: Attendance history
+      x-roles:
+      - head_manager
+      - store_manager
+      - employee
+      description: An employee only sees their own days.
+      parameters:
+      - *id001
+      - *id002
+      - *id003
+      - name: employeeId
+        in: query
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/From'
+      - $ref: '#/components/parameters/To'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/Page'
+                - type: object
+                  properties:
+                    items:
+                      type: array
+                      items:
+                        $ref: '#/components/schemas/AttendanceDay'
+        4XX:
+          $ref: '#/components/responses/ClientError'
+  /stores/{storeId}/attendance/{employeeId}/{date}:
+    put:
+      operationId: putStoresByStoreIdAttendanceByEmployeeIdByDate
+      tags:
+      - Attendance
+      summary: Manager edit of one day, with a reason
+      x-roles:
+      - head_manager
+      - store_manager
+      parameters:
+      - *id001
+      - $ref: '#/components/parameters/EmployeeId'
+      - $ref: '#/components/parameters/DatePath'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/AttendanceEdit'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/AttendanceDay'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        4XX:
+          $ref: '#/components/responses/ClientError'
+  /stores/{storeId}/attendance/corrections:
+    post:
+      operationId: postStoresByStoreIdAttendanceCorrections
+      tags:
+      - Attendance
+      summary: Request a correction
+      x-roles:
+      - store_manager
+      - employee
+      parameters:
+      - *id001
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/CorrectionCreate'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Correction'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        4XX:
+          $ref: '#/components/responses/ClientError'
+    get:
+      operationId: getStoresByStoreIdAttendanceCorrections
+      tags:
+      - Attendance
+      summary: List correction requests
+      x-roles:
+      - head_manager
+      - store_manager
+      - employee
+      parameters:
+      - *id001
+      - *id002
+      - *id003
+      - name: status
+        in: query
+        schema:
+          type: string
+          enum:
+          - pending
+          - approved
+          - rejected
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/Page'
+                - type: object
+                  properties:
+                    items:
+                      type: array
+                      items:
+                        $ref: '#/components/schemas/Correction'
+        4XX:
+          $ref: '#/components/responses/ClientError'
+  /stores/{storeId}/attendance/corrections/{id}/decision:
+    post:
+      operationId: postStoresByStoreIdAttendanceCorrectionsByIdDecision
+      tags:
+      - Attendance
+      summary: Approve or reject a correction
+      x-roles:
+      - head_manager
+      - store_manager
+      description: Nobody decides their own request. A store manager's request goes to a head manager.
+      parameters:
+      - *id001
+      - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Decision'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/Correction'
+        '403':
+          $ref: '#/components/responses/ClientError'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        4XX:
+          $ref: '#/components/responses/ClientError'
+  /stores/{storeId}/leave-requests:
+    post:
+      operationId: postStoresByStoreIdLeaveRequests
+      tags:
+      - Leave
+      summary: Apply for leave
+      x-roles:
+      - store_manager
+      - employee
+      description: Never approved automatically. A manager decides every request.
+      parameters:
+      - *id001
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LeaveRequestCreate'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LeaveRequest'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        4XX:
+          $ref: '#/components/responses/ClientError'
+    get:
+      operationId: getStoresByStoreIdLeaveRequests
+      tags:
+      - Leave
+      summary: List leave requests
+      x-roles:
+      - head_manager
+      - store_manager
+      - employee
+      parameters:
+      - *id001
+      - *id002
+      - *id003
+      - name: status
+        in: query
+        schema:
+          type: string
+          enum:
+          - pending
+          - approved
+          - rejected
+          - cancelled
+      - name: employeeId
+        in: query
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/From'
+      - $ref: '#/components/parameters/To'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/Page'
+                - type: object
+                  properties:
+                    items:
+                      type: array
+                      items:
+                        $ref: '#/components/schemas/LeaveRequest'
+        4XX:
+          $ref: '#/components/responses/ClientError'
+  /stores/{storeId}/leave-requests/{id}:
+    get:
+      operationId: getStoresByStoreIdLeaveRequestsById
+      tags:
+      - Leave
+      summary: One request with the context needed to decide
+      x-roles:
+      - head_manager
+      - store_manager
+      - employee
+      description: 'For managers: balance, the paid/unpaid split, who else is on leave on those days, and a staffing warning
+        if the store set a minimum level.'
+      parameters:
+      - *id001
+      - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LeaveRequestDetail'
+        4XX:
+          $ref: '#/components/responses/ClientError'
+  /stores/{storeId}/leave-requests/{id}/decision:
+    post:
+      operationId: postStoresByStoreIdLeaveRequestsByIdDecision
+      tags:
+      - Leave
+      summary: Approve or reject
+      x-roles:
+      - head_manager
+      - store_manager
+      description: If a paid request exceeds the balance, the excess days convert to unpaid. Nobody decides their own request;
+        a store manager's request goes to a head manager.
+      parameters:
+      - *id001
+      - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LeaveDecision'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LeaveRequest'
+        '403':
+          $ref: '#/components/responses/ClientError'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        4XX:
+          $ref: '#/components/responses/ClientError'
+  /stores/{storeId}/leave-requests/{id}/cancel:
+    post:
+      operationId: postStoresByStoreIdLeaveRequestsByIdCancel
+      tags:
+      - Leave
+      summary: Cancel a request
+      x-roles:
+      - head_manager
+      - store_manager
+      - employee
+      description: Employees cancel their own pending requests, or approved leave before it starts. After the start date only
+        a manager can cancel.
+      parameters:
+      - *id001
+      - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LeaveRequest'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        4XX:
+          $ref: '#/components/responses/ClientError'
+  /stores/{storeId}/leave-balances:
+    get:
+      operationId: getStoresByStoreIdLeaveBalances
+      tags:
+      - Leave
+      summary: Leave balances
+      x-roles:
+      - head_manager
+      - store_manager
+      - employee
+      parameters:
+      - *id001
+      - name: employeeId
+        in: query
+        schema:
+          type: string
+          format: uuid
+      - name: leaveYear
+        in: query
+        schema:
+          type: integer
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/LeaveBalance'
+        4XX:
+          $ref: '#/components/responses/ClientError'
+  /stores/{storeId}/leave-ledger:
+    post:
+      operationId: postStoresByStoreIdLeaveLedger
+      tags:
+      - Leave
+      summary: Add an allocation or adjustment to the balance ledger
+      x-roles:
+      - head_manager
+      - store_manager
+      description: The ledger is append-only. A mistake is corrected with another entry.
+      parameters:
+      - *id001
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/LedgerEntryCreate'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/LeaveBalance'
+        4XX:
+          $ref: '#/components/responses/ClientError'
+  /stores/{storeId}/leave-calendar:
+    get:
+      operationId: getStoresByStoreIdLeaveCalendar
+      tags:
+      - Leave
+      summary: Who is on approved leave, by day
+      x-roles:
+      - head_manager
+      - store_manager
+      parameters:
+      - *id001
+      - $ref: '#/components/parameters/From'
+      - $ref: '#/components/parameters/To'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  type: object
+                  properties:
+                    date:
+                      type: string
+                      format: date
+                    employees:
+                      type: array
+                      items:
+                        type: object
+                        properties:
+                          employeeId:
+                            type: string
+                            format: uuid
+                          name:
+                            type: string
+                          fraction:
+                            type: number
+        4XX:
+          $ref: '#/components/responses/ClientError'
+  /stores/{storeId}/pay-rules:
+    get:
+      operationId: getStoresByStoreIdPayRules
+      tags:
+      - Rules
+      summary: List incentive and deduction rules
+      x-roles:
+      - head_manager
+      - store_manager
+      parameters:
+      - *id001
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/PayRule'
+        4XX:
+          $ref: '#/components/responses/ClientError'
+    post:
+      operationId: postStoresByStoreIdPayRules
+      tags:
+      - Rules
+      summary: Create a rule
+      x-roles:
+      - head_manager
+      parameters:
+      - *id001
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PayRuleCreate'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PayRule'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        4XX:
+          $ref: '#/components/responses/ClientError'
+  /stores/{storeId}/pay-rules/{id}:
+    patch:
+      operationId: patchStoresByStoreIdPayRulesById
+      tags:
+      - Rules
+      summary: Change or switch off a rule (applies from next month)
+      x-roles:
+      - head_manager
+      parameters:
+      - *id001
+      - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PayRuleCreate'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PayRule'
+        4XX:
+          $ref: '#/components/responses/ClientError'
+  /stores/{storeId}/pay-entries:
+    get:
+      operationId: getStoresByStoreIdPayEntries
+      tags:
+      - Rules
+      summary: List manual entries and adjustments
+      x-roles:
+      - head_manager
+      - store_manager
+      parameters:
+      - *id001
+      - *id002
+      - *id003
+      - name: employeeId
+        in: query
+        schema:
+          type: string
+          format: uuid
+      - $ref: '#/components/parameters/PeriodQuery'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/Page'
+                - type: object
+                  properties:
+                    items:
+                      type: array
+                      items:
+                        $ref: '#/components/schemas/PayEntry'
+        4XX:
+          $ref: '#/components/responses/ClientError'
+    post:
+      operationId: postStoresByStoreIdPayEntries
+      tags:
+      - Rules
+      summary: Add a one-off incentive or deduction
+      x-roles:
+      - head_manager
+      - store_manager
+      description: Sending the same Idempotency-Key again returns the original entry instead of creating a second one.
+      parameters:
+      - *id001
+      - $ref: '#/components/parameters/IdempotencyKey'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PayEntryCreate'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PayEntry'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        4XX:
+          $ref: '#/components/responses/ClientError'
+  /stores/{storeId}/pay-entries/{id}/void:
+    post:
+      operationId: postStoresByStoreIdPayEntriesByIdVoid
+      tags:
+      - Rules
+      summary: Void an entry
+      x-roles:
+      - head_manager
+      - store_manager
+      parameters:
+      - *id001
+      - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PayEntry'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        4XX:
+          $ref: '#/components/responses/ClientError'
+  /stores/{storeId}/metric-definitions:
+    get:
+      operationId: getStoresByStoreIdMetricDefinitions
+      tags:
+      - Rules
+      summary: List store-defined metrics (such as sales)
+      x-roles:
+      - head_manager
+      - store_manager
+      parameters:
+      - *id001
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                type: array
+                items:
+                  $ref: '#/components/schemas/MetricDefinition'
+        4XX:
+          $ref: '#/components/responses/ClientError'
+    post:
+      operationId: postStoresByStoreIdMetricDefinitions
+      tags:
+      - Rules
+      summary: Define a metric
+      x-roles:
+      - head_manager
+      - store_manager
+      parameters:
+      - *id001
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MetricDefinition'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MetricDefinition'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        4XX:
+          $ref: '#/components/responses/ClientError'
+  /stores/{storeId}/metrics/{period}:
+    get:
+      operationId: getStoresByStoreIdMetricsByPeriod
+      tags:
+      - Rules
+      summary: Metric values entered for a month
+      x-roles:
+      - head_manager
+      - store_manager
+      parameters:
+      - *id001
+      - $ref: '#/components/parameters/PeriodPath'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MetricValues'
+        4XX:
+          $ref: '#/components/responses/ClientError'
+    put:
+      operationId: putStoresByStoreIdMetricsByPeriod
+      tags:
+      - Rules
+      summary: Enter or replace metric values for a month
+      x-roles:
+      - head_manager
+      - store_manager
+      parameters:
+      - *id001
+      - $ref: '#/components/parameters/PeriodPath'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/MetricValues'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/MetricValues'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        4XX:
+          $ref: '#/components/responses/ClientError'
+  /stores/{storeId}/payroll-runs:
+    get:
+      operationId: getStoresByStoreIdPayrollRuns
+      tags:
+      - Payroll
+      summary: List payroll runs
+      x-roles:
+      - head_manager
+      - store_manager
+      parameters:
+      - *id001
+      - *id002
+      - *id003
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/Page'
+                - type: object
+                  properties:
+                    items:
+                      type: array
+                      items:
+                        $ref: '#/components/schemas/PayrollRun'
+        4XX:
+          $ref: '#/components/responses/ClientError'
+    post:
+      operationId: postStoresByStoreIdPayrollRuns
+      tags:
+      - Payroll
+      summary: Open a run for a month
+      x-roles:
+      - head_manager
+      - store_manager
+      description: Runs normally open themselves on the first day after month end. This is for opening one by hand.
+      parameters:
+      - *id001
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/PayrollRunCreate'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PayrollRun'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        4XX:
+          $ref: '#/components/responses/ClientError'
+  /stores/{storeId}/payroll-runs/{id}:
+    get:
+      operationId: getStoresByStoreIdPayrollRunsById
+      tags:
+      - Payroll
+      summary: Run status, counts, totals and what still blocks finalization
+      x-roles:
+      - head_manager
+      - store_manager
+      parameters:
+      - *id001
+      - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PayrollRun'
+        4XX:
+          $ref: '#/components/responses/ClientError'
+  /stores/{storeId}/payroll-runs/{id}/calculate:
+    post:
+      operationId: postStoresByStoreIdPayrollRunsByIdCalculate
+      tags:
+      - Payroll
+      summary: Calculate (or recalculate) every employee
+      x-roles:
+      - head_manager
+      - store_manager
+      description: A background job; poll the run. Recalculation is a full, deterministic recompute.
+      parameters:
+      - *id001
+      - $ref: '#/components/parameters/Id'
+      responses:
+        '202':
+          description: Accepted
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PayrollRun'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        4XX:
+          $ref: '#/components/responses/ClientError'
+  /stores/{storeId}/payroll-runs/{id}/items:
+    get:
+      operationId: getStoresByStoreIdPayrollRunsByIdItems
+      tags:
+      - Payroll
+      summary: Employees in the run
+      x-roles:
+      - head_manager
+      - store_manager
+      parameters:
+      - *id001
+      - $ref: '#/components/parameters/Id'
+      - *id002
+      - *id003
+      - name: reviewStatus
+        in: query
+        schema:
+          type: string
+          enum:
+          - cleared
+          - flagged
+          - acknowledged
+      - name: q
+        in: query
+        schema:
+          type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/Page'
+                - type: object
+                  properties:
+                    items:
+                      type: array
+                      items:
+                        $ref: '#/components/schemas/PayrollItem'
+        4XX:
+          $ref: '#/components/responses/ClientError'
+  /stores/{storeId}/payroll-runs/{id}/items/{itemId}:
+    get:
+      operationId: getStoresByStoreIdPayrollRunsByIdItemsByItemId
+      tags:
+      - Payroll
+      summary: One employee's payroll with every line and flag
+      x-roles:
+      - head_manager
+      - store_manager
+      parameters:
+      - *id001
+      - $ref: '#/components/parameters/Id'
+      - $ref: '#/components/parameters/ItemId'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PayrollItemDetail'
+        4XX:
+          $ref: '#/components/responses/ClientError'
+  /stores/{storeId}/payroll-runs/{id}/exceptions:
+    get:
+      operationId: getStoresByStoreIdPayrollRunsByIdExceptions
+      tags:
+      - Payroll
+      summary: 'The exception queue: flagged employees only'
+      x-roles:
+      - head_manager
+      - store_manager
+      parameters:
+      - *id001
+      - $ref: '#/components/parameters/Id'
+      - *id002
+      - *id003
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/Page'
+                - type: object
+                  properties:
+                    items:
+                      type: array
+                      items:
+                        $ref: '#/components/schemas/PayrollItemDetail'
+        4XX:
+          $ref: '#/components/responses/ClientError'
+  /stores/{storeId}/payroll-runs/{id}/items/{itemId}/acknowledge:
+    post:
+      operationId: postStoresByStoreIdPayrollRunsByIdItemsByItemIdAcknowledge
+      tags:
+      - Payroll
+      summary: Acknowledge a flagged employee
+      x-roles:
+      - head_manager
+      - store_manager
+      description: Nobody acknowledges their own payroll item.
+      parameters:
+      - *id001
+      - $ref: '#/components/parameters/Id'
+      - $ref: '#/components/parameters/ItemId'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/Acknowledge'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PayrollItem'
+        '403':
+          $ref: '#/components/responses/ClientError'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        4XX:
+          $ref: '#/components/responses/ClientError'
+  /stores/{storeId}/payroll-runs/{id}/items/{itemId}/approve:
+    post:
+      operationId: postStoresByStoreIdPayrollRunsByIdItemsByItemIdApprove
+      tags:
+      - Payroll
+      summary: Approve a store manager's own payroll
+      x-roles:
+      - head_manager
+      parameters:
+      - *id001
+      - $ref: '#/components/parameters/Id'
+      - $ref: '#/components/parameters/ItemId'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PayrollItem'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        4XX:
+          $ref: '#/components/responses/ClientError'
+  /stores/{storeId}/payroll-runs/{id}/hold:
+    post:
+      operationId: postStoresByStoreIdPayrollRunsByIdHold
+      tags:
+      - Payroll
+      summary: Hold the run (stops automatic finalization)
+      x-roles:
+      - head_manager
+      - store_manager
+      parameters:
+      - *id001
+      - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PayrollRun'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        4XX:
+          $ref: '#/components/responses/ClientError'
+  /stores/{storeId}/payroll-runs/{id}/release:
+    post:
+      operationId: postStoresByStoreIdPayrollRunsByIdRelease
+      tags:
+      - Payroll
+      summary: Release a held run
+      x-roles:
+      - head_manager
+      - store_manager
+      parameters:
+      - *id001
+      - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PayrollRun'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        4XX:
+          $ref: '#/components/responses/ClientError'
+  /stores/{storeId}/payroll-runs/{id}/finalize:
+    post:
+      operationId: postStoresByStoreIdPayrollRunsByIdFinalize
+      tags:
+      - Payroll
+      summary: Finalize now
+      x-roles:
+      - head_manager
+      - store_manager
+      description: The system also finalizes by itself once the payroll date has arrived and nothing blocks. Refused with
+        the list of blocking items otherwise. Payroll cannot change after this; corrections are adjustments in a later month.
+      parameters:
+      - *id001
+      - $ref: '#/components/parameters/Id'
+      - $ref: '#/components/parameters/IdempotencyKey'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PayrollRun'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        '422':
+          $ref: '#/components/responses/Unprocessable'
+        4XX:
+          $ref: '#/components/responses/ClientError'
+  /stores/{storeId}/payslips:
+    get:
+      operationId: getStoresByStoreIdPayslips
+      tags:
+      - Payslips
+      summary: List payslips
+      x-roles:
+      - head_manager
+      - store_manager
+      - employee
+      description: An employee only sees their own finalized payslips.
+      parameters:
+      - *id001
+      - *id002
+      - *id003
+      - $ref: '#/components/parameters/PeriodQuery'
+      - name: employeeId
+        in: query
+        schema:
+          type: string
+          format: uuid
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/Page'
+                - type: object
+                  properties:
+                    items:
+                      type: array
+                      items:
+                        $ref: '#/components/schemas/Payslip'
+        4XX:
+          $ref: '#/components/responses/ClientError'
+  /stores/{storeId}/payslips/{id}:
+    get:
+      operationId: getStoresByStoreIdPayslipsById
+      tags:
+      - Payslips
+      summary: One payslip with all its lines
+      x-roles:
+      - head_manager
+      - store_manager
+      - employee
+      parameters:
+      - *id001
+      - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PayslipDetail'
+        4XX:
+          $ref: '#/components/responses/ClientError'
+  /stores/{storeId}/payslips/{id}/pdf:
+    get:
+      operationId: getStoresByStoreIdPayslipsByIdPdf
+      tags:
+      - Payslips
+      summary: Download the payslip as PDF
+      x-roles:
+      - head_manager
+      - store_manager
+      - employee
+      description: Rendered from the frozen snapshot, so a reprint always matches the original.
+      parameters:
+      - *id001
+      - $ref: '#/components/parameters/Id'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/pdf:
+              schema:
+                type: string
+                format: binary
+        4XX:
+          $ref: '#/components/responses/ClientError'
+  /stores/{storeId}/payslips/{id}/issues:
+    post:
+      operationId: postStoresByStoreIdPayslipsByIdIssues
+      tags:
+      - Payslips
+      summary: Report an issue on a payslip
+      x-roles:
+      - store_manager
+      - employee
+      description: Only on the caller's own payslip.
+      parameters:
+      - *id001
+      - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IssueCreate'
+      responses:
+        '201':
+          description: Created
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PayslipIssue'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        4XX:
+          $ref: '#/components/responses/ClientError'
+  /stores/{storeId}/payslip-issues:
+    get:
+      operationId: getStoresByStoreIdPayslipIssues
+      tags:
+      - Payslips
+      summary: Issue queue
+      x-roles:
+      - head_manager
+      - store_manager
+      description: A store manager's own issues are resolved by a head manager.
+      parameters:
+      - *id001
+      - *id002
+      - *id003
+      - name: status
+        in: query
+        schema:
+          type: string
+          enum:
+          - open
+          - in_review
+          - resolved
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/Page'
+                - type: object
+                  properties:
+                    items:
+                      type: array
+                      items:
+                        $ref: '#/components/schemas/PayslipIssue'
+        4XX:
+          $ref: '#/components/responses/ClientError'
+  /stores/{storeId}/payslip-issues/{id}/resolve:
+    post:
+      operationId: postStoresByStoreIdPayslipIssuesByIdResolve
+      tags:
+      - Payslips
+      summary: Resolve an issue
+      x-roles:
+      - head_manager
+      - store_manager
+      description: No change (with a reason), or an adjustment posted as a line in next month's payroll.
+      parameters:
+      - *id001
+      - $ref: '#/components/parameters/Id'
+      requestBody:
+        required: true
+        content:
+          application/json:
+            schema:
+              $ref: '#/components/schemas/IssueResolve'
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/PayslipIssue'
+        '403':
+          $ref: '#/components/responses/ClientError'
+        '409':
+          $ref: '#/components/responses/Conflict'
+        4XX:
+          $ref: '#/components/responses/ClientError'
+  /stores/{storeId}/audit-log:
+    get:
+      operationId: getStoresByStoreIdAuditLog
+      tags:
+      - Audit
+      summary: Audit log
+      x-roles:
+      - head_manager
+      - store_manager
+      parameters:
+      - *id001
+      - *id002
+      - *id003
+      - $ref: '#/components/parameters/From'
+      - $ref: '#/components/parameters/To'
+      - name: action
+        in: query
+        schema:
+          type: string
+      - name: entity
+        in: query
+        schema:
+          type: string
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                allOf:
+                - $ref: '#/components/schemas/Page'
+                - type: object
+                  properties:
+                    items:
+                      type: array
+                      items:
+                        $ref: '#/components/schemas/AuditEntry'
+        4XX:
+          $ref: '#/components/responses/ClientError'
+  /stores/{storeId}/dashboard/summary:
+    get:
+      operationId: getStoresByStoreIdDashboardSummary
+      tags:
+      - Audit
+      summary: Dashboard for one store (or the employee's own)
+      x-roles:
+      - head_manager
+      - store_manager
+      - employee
+      parameters:
+      - *id001
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DashboardSummary'
+        4XX:
+          $ref: '#/components/responses/ClientError'
+  /dashboard/summary:
+    get:
+      operationId: getDashboardSummary
+      tags:
+      - Audit
+      summary: Dashboard across all stores
+      x-roles:
+      - head_manager
+      responses:
+        '200':
+          description: OK
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/DashboardSummary'
+        4XX:
+          $ref: '#/components/responses/ClientError'
