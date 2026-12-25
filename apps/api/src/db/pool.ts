@@ -1,5 +1,8 @@
 import pg from 'pg';
 
+// dates (no time) come back as 'YYYY-MM-DD' text, not as JavaScript Date objects
+pg.types.setTypeParser(1082, (v: string) => v);
+
 export type Pool = pg.Pool;
 export type Client = pg.PoolClient;
 

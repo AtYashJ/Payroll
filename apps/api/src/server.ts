@@ -10,7 +10,7 @@ const pool = createPool(config.DATABASE_URL);
 const here = path.dirname(fileURLToPath(import.meta.url));
 const webDistDir = config.WEB_DIST_DIR ?? path.resolve(here, '../../web/dist');
 
-const server = createApp({ pool, webDistDir }).listen(config.PORT, () => {
+const server = createApp({ pool, webDistDir, config }).listen(config.PORT, () => {
   console.log(`PayNest API listening on http://localhost:${config.PORT}  (health: /api/v1/health)`);
 });
 

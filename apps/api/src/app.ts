@@ -4,7 +4,10 @@ import path from 'node:path';
 import express, { type ErrorRequestHandler, type Express, type Request, type Response } from 'express';
 import helmet from 'helmet';
 import { ApiError, notFound } from './errors.js';
+import type { Config } from './config.js';
 import type { Pool } from './db/pool.js';
+import { DEFAULT_OPENAPI_PATH, loadOperations } from './http/contract.js';
+import { createContractRouter } from './http/routes.js';
 
 export const API_VERSION = '0.1.0';
 
@@ -12,9 +15,15 @@ export interface AppDeps {
   pool: Pick<Pool, 'query'>;
   /** folder with the built web app; served when it exists */
   webDistDir?: string;
+  /** when given, every operation of docs/openapi.yaml is mounted behind the guard */
+  config?: Config;
+  /** failed logins within this many seconds lock a login ID (default 900) */
+  lockWindowSeconds?: number;
+  /** logins allowed per IP per 15 minutes (default 30) */
+  loginRateLimit?: number;
 }
 
-export function createApp({ pool, webDistDir }: AppDeps): Express {
+export function createApp({ pool, webDistDir, config, lockWindowSeconds = 900, loginRateLimit = 30 }: AppDeps): Express {
   const app = express();
   app.disable('x-powered-by');
   app.use(helmet());
@@ -37,7 +46,13 @@ export function createApp({ pool, webDistDir }: AppDeps): Express {
     }
   });
 
-  // any other /api/v1 path is unknown until its task is built
+  if (config) {
+    const operations = loadOperations(config.OPENAPI_PATH ?? DEFAULT_OPENAPI_PATH);
+    const cookieSecure = config.COOKIE_SECURE ? config.COOKIE_SECURE === 'true' : config.NODE_ENV === 'production';
+    api.use(createContractRouter({ pool: pool as Pool, config, lockWindowSeconds, cookieSecure }, operations, { loginRateLimit }));
+  }
+
+  // any other /api/v1 path is not in the contract
   api.use((_req, _res, next) => next(notFound('No such endpoint')));
   app.use('/api/v1', api);
   app.use('/api', (_req, _res, next) => next(notFound('No such endpoint')));

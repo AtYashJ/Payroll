@@ -45,6 +45,7 @@ jobs:
       MIGRATION_DATABASE_URL: postgres://postgres:postgres@localhost:5432/postgres
       DATABASE_URL: postgres://paynest_app:ci-app-password@localhost:5432/postgres
       APP_DB_PASSWORD: ci-app-password
+      SESSION_SECRET: ci-session-secret-that-is-at-least-32-chars
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-node@v4

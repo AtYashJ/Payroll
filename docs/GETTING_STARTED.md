@@ -15,8 +15,8 @@ Open the project folder in VS Code and use its terminal.
 
        copy apps\api\.env.example apps\api\.env
 
-   Open `apps/api/.env` and change the two `change-me-...` passwords and the `SEED_HEAD_PASSWORD`
-   (at least 10 characters). Keep `.env` private; it is ignored by Git.
+   Open `apps/api/.env` and change the two `change-me-...` passwords, the `SESSION_SECRET` (long and random)
+   and the `SEED_HEAD_PASSWORD` (at least 10 characters). Keep `.env` private; it is ignored by Git.
 
 4. Build the database and create your company and head manager:
 
