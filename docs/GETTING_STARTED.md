@@ -38,9 +38,3 @@ Open the project folder in VS Code and use its terminal.
 - **Never edit a migration that is already applied.** Add a new file `db/migrations/0003_...sql`. The migration tool refuses changed files.
 - Store policy values have no defaults. Money is integer paise. Leave is never approved automatically.
 - Every store-level database query goes through `withStoreScope` (`apps/api/src/db/pool.ts`).
-
-## Switching on the automatic tests (once)
-GitHub only runs tests from the folder `.github/workflows/`. The file is ready as `docs/ci-workflow.yml`.
-On github.com: open that file, click the pencil icon (Edit), change the file name at the top to
-`.github/workflows/ci.yml`, and click **Commit changes**. After that, every push runs the tests
-and the result shows on the Actions tab.
