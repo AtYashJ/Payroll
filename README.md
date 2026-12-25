@@ -13,7 +13,10 @@ The full design is in `docs/PayNest_Handoff_Brief.pdf` (decisions, rules, calcul
 | `docs/er-diagram.mermaid` | ER diagram of the schema | Done |
 | `packages/payroll-core` | Payroll engine (pure functions, integer paise), 50 tests | Done, review checkpoint |
 | `docs/openapi.yaml` | API contract, 76 operations, role list on every operation | Done, lints clean |
-| `apps/api`, `apps/web` | Backend and frontend | Not started |
+| `db/migrations/0002_user_display_name.sql` | Display name for every account (head managers have no employee record) | Done |
+| `apps/api` | Server skeleton: health check, migration tool, seed script, password hashing, store-scoped database access | Done, 25 tests |
+| `apps/web` | Web starter (React + Vite), served by the API in production | Done, builds |
+| `docs/ci-workflow.yml` | Automatic tests on every push (engine, API with a real database, web build) | Written and tested on a clean copy; becomes active once it is moved to `.github/workflows/ci.yml` |
 
 ## Rules for everyone (people and AI assistants) working on this
 - The brief is the source of truth. Do not change a decision in it without the project owner's say-so.
@@ -21,5 +24,8 @@ The full design is in `docs/PayNest_Handoff_Brief.pdf` (decisions, rules, calcul
 - Money is integer paise. Never floating point.
 - Leave is never approved automatically.
 
+## Run it
+See `docs/GETTING_STARTED.md`.
+
 ## Next
-Project skeleton (API server, CI, running the migration, seed script), then authentication and store separation.
+Task 7: login, sessions and store separation.

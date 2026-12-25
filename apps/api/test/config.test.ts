@@ -1,0 +1,16 @@
+import { describe, expect, it } from 'vitest';
+import { loadConfig } from '../src/config.js';
+
+describe('config', () => {
+  it('reads valid settings and applies the port default', () => {
+    const c = loadConfig({ DATABASE_URL: 'postgres://u:p@localhost:5432/db' });
+    expect(c.PORT).toBe(3000);
+    expect(c.NODE_ENV).toBe('development');
+  });
+  it('lists every problem in one message', () => {
+    expect(() => loadConfig({ PORT: '99999' })).toThrow(/DATABASE_URL[\s\S]*PORT|PORT[\s\S]*DATABASE_URL/);
+  });
+  it('rejects an unknown environment name', () => {
+    expect(() => loadConfig({ DATABASE_URL: 'x', NODE_ENV: 'staging' })).toThrow(/NODE_ENV/);
+  });
+});

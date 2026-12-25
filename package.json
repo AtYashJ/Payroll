@@ -1,0 +1,15 @@
+{
+  "name": "paynest",
+  "private": true,
+  "description": "PayNest: multi-store retail payroll. Each folder under apps/ and packages/ has its own package.json.",
+  "scripts": {
+    "install:all": "npm --prefix packages/payroll-core install && npm --prefix apps/api install && npm --prefix apps/web install",
+    "test": "npm --prefix packages/payroll-core test && npm --prefix apps/api test",
+    "typecheck": "npm --prefix packages/payroll-core run typecheck && npm --prefix apps/api run typecheck && npm --prefix apps/web run typecheck",
+    "build:web": "npm --prefix apps/web run build",
+    "db:migrate": "npm --prefix apps/api run db:migrate",
+    "db:seed": "npm --prefix apps/api run db:seed",
+    "dev:api": "npm --prefix apps/api run dev",
+    "dev:web": "npm --prefix apps/web run dev"
+  }
+}

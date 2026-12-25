@@ -1,0 +1,18 @@
+# Local PostgreSQL for development: docker compose up -d
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_PASSWORD: change-me-owner   # matches apps/api/.env.example
+      POSTGRES_DB: paynest
+    ports:
+      - "5432:5432"
+    volumes:
+      - paynest-data:/var/lib/postgresql/data
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U postgres -d paynest"]
+      interval: 5s
+      timeout: 3s
+      retries: 10
+volumes:
+  paynest-data:
